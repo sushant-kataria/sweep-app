@@ -7,14 +7,14 @@ type YahooChartResult = {
     currency?: string;
     symbol?: string;
     regularMarketPrice?: number;
-    chartPreviousClose?: number;
+    previousClose?: number;
     fiftyTwoWeekHigh?: number;
     fiftyTwoWeekLow?: number;
     regularMarketTime?: number;
     regularMarketVolume?: number;
   };
   timestamp?: number[];
-  indicators?: { quote?: Array<{ close?: Array<number | null> }> };
+  indicators?: { quote?: Array<{ close?: Array<number | null>; open?: number[]; high?: number[]; low?: number[]; volume?: number[] }> };
 };
 
 export function normalizeYahooTicker(ticker: string): string {
@@ -55,7 +55,7 @@ export async function fetchYahooMarketSnapshot(
 
   const res = await fetch(url, {
     headers: { 'User-Agent': YAHOO_USER_AGENT, Accept: 'application/json' },
-    next: { revalidate: 3600 },
+    next: { revalidate: 300 },
   });
 
   if (!res.ok) {
@@ -70,10 +70,13 @@ export async function fetchYahooMarketSnapshot(
 
   const meta = result.meta;
   const price = meta.regularMarketPrice!;
-  const previousClose = meta.chartPreviousClose ?? price;
+  // A chart's reference close belongs to the selected period, not the last session.
+  const closes = buildHistory(result);
+  const previousClose = closes.at(-2)?.value;
+  if (!previousClose) throw new Error('Previous session unavailable.');
   const change = price - previousClose;
   const changePct = previousClose ? (change / previousClose) * 100 : 0;
-  const history = thinHistory(buildHistory(result));
+  const history = thinHistory(closes);
 
   return {
     ticker: ticker.toUpperCase(),
@@ -122,3 +125,30 @@ export async function fetchFinnhubQuote(ticker: string): Promise<{
     changePct: json.dp ?? ((json.c - json.pc) / json.pc) * 100,
   };
 }
+
+const intervals = {
+  '1d': '5m', '5d': '15m', '1mo': '1d', '3mo': '1d', '6mo': '1d',
+  ytd: '1d', '1y': '1d', '5y': '1wk', max: '1mo',
+};
+
+export async function chartBars(symbol: string, range: string) {
+  if (!Object.hasOwn(intervals, range)) throw new Error('Unsupported range');
+  const interval = intervals[range as keyof typeof intervals];
+  const url = 'https://query1.finance.yahoo.com/v8/finance/chart/' +
+    encodeURIComponent(normalizeYahooTicker(symbol)) + '?interval=' + interval + '&range=' + range;
+  const response = await fetch(url, {
+    headers: { 'User-Agent': YAHOO_USER_AGENT, Accept: 'application/json' },
+    next: { revalidate: 300 },
+  });
+  if (!response.ok) throw new Error('Chart unavailable');
+  const result: YahooChartResult | undefined = (await response.json()).chart?.result?.[0];
+  const quote = result?.indicators?.quote?.[0];
+  const bars = (result?.timestamp ?? []).flatMap((t, i) => {
+    const c = quote?.close?.[i], o = quote?.open?.[i], h = quote?.high?.[i], l = quote?.low?.[i];
+    if (c == null || o == null || h == null || l == null || c <= 0) return [];
+    return [{t, c, o, h, l, v: quote?.volume?.[i] ?? 0}];
+  });
+  if (!bars.length) throw new Error('No observations');
+  return { bars, currency: result?.meta?.currency ?? 'USD' };
+}
+

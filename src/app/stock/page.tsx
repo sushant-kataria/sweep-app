@@ -34,6 +34,7 @@ import type { StockScreenerData } from '@/lib/stock-screener-types';
 import type { StockSession } from '@/lib/stock-types';
 
 function StockPageContent() {
+  const [showAI, setShowAI] = useState(false);
   const searchParams = useSearchParams();
   const { theme, toggleTheme } = useSweepTheme();
   const [session, setSession] = useState<StockSession | null>(null);
@@ -145,7 +146,7 @@ function StockPageContent() {
     <div className="finance-shell">
       <WorkspacePageHeader theme={theme} onToggleTheme={toggleTheme} />
 
-      <main className="finance-main">
+      <main className={showAI ? "finance-main sweep-terminal" : "finance-main sweep-terminal sweep-focus"}>
         <FinanceSplitView
           start={
             <section className="finance-report-panel finance-scroll">
@@ -211,6 +212,7 @@ function StockPageContent() {
                           disabled={loading}
                           placeholder="Search another company…"
                         />
+                        <button type="button" aria-expanded={showAI} onClick={() => setShowAI(!showAI)} className="finance-secondary-btn">{showAI ? 'Hide AI' : '✦ Ask Sweep'}</button>
                         <button type="button" onClick={resetView} className="finance-secondary-btn">
                           New screen
                         </button>
@@ -219,10 +221,10 @@ function StockPageContent() {
 
                     <StockSectionNav />
 
-                    <StockDataFreshness screener={screener} market={market} />
+
 
                     <section id="chart">
-                      <StockMarketPanel
+                      <StockMarketPanel key={session.ticker}
                         ticker={session.ticker}
                         companyName={session.companyName}
                         liveProfile={session.liveData}
@@ -230,6 +232,7 @@ function StockPageContent() {
                       />
                     </section>
 
+                    <StockDataFreshness screener={screener} market={market} />
                     <section id="summary" className="stock-summary space-y-4">
                       {screenerLoading && !screener ? (
                         <p className="text-sm text-[var(--v-fg-4)]">Loading SEC financials…</p>
@@ -304,8 +307,8 @@ function StockPageContent() {
             </section>
           }
           end={
-            <section className="finance-chat-panel">
-              {session ? (
+            <section className="finance-chat-panel" hidden={!showAI}>
+              {session && showAI ? (
                 <StockChat
                   context={{
                     ticker: session.ticker,
@@ -344,3 +347,4 @@ export default function StockPage() {
     </Suspense>
   );
 }
+
