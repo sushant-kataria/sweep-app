@@ -225,4 +225,4 @@ html.dark{--sw-ink:#f8f7f2;--sw-bg:#131412;--sw-panel:#242522;--sw-border:#383a3
   .sw-builder .finance-source-tabs button svg{display:none}
   .sw-filter{font-size:13px;padding:0 5px}
 }
-@media(max-width:399px){.sw-list .finance-explore-card-count{display:none}}
+@media(max-width:399px){.sw-list a[href^="/finance/"] .finance-explore-card-count{display:none}}
