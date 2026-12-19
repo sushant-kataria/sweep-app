@@ -1,3 +1,4 @@
+import { MarketHeader } from '@/components/workspace/workspace-page-header';
 import { notFound } from 'next/navigation';
 
 import { MetroDetailView } from '@/components/real-estate/real-estate-explore';
@@ -14,6 +15,7 @@ export default async function RealEstateMetroPage({ params }: Props) {
 
   return (
     <div className="finance-shell min-h-dvh bg-[var(--v-bg)]">
+      <MarketHeader />
       <main className="finance-main">
         <section className="finance-report-panel finance-scroll mx-auto max-w-6xl p-4">
           <MetroDetailView metro={metro} />
@@ -22,3 +24,4 @@ export default async function RealEstateMetroPage({ params }: Props) {
     </div>
   );
 }
+

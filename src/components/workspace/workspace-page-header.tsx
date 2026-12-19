@@ -1,5 +1,6 @@
 'use client';
 
+import { useSweepTheme } from '@/hooks/use-sweep-theme';
 import Link from 'next/link';
 import { useState } from 'react';
 import { ArrowLeft, Menu, Moon, Sun } from 'lucide-react';
@@ -52,4 +53,9 @@ export function WorkspacePageHeader({ theme, onToggleTheme, backHref = '/' }: Pr
       <SweepMobileMenu open={showMenu} onClose={() => setShowMenu(false)} />
     </>
   );
+}
+
+export function MarketHeader(){
+  const {theme,toggleTheme}=useSweepTheme();
+  return <WorkspacePageHeader theme={theme} onToggleTheme={toggleTheme} backHref="/real-estate"/>;
 }

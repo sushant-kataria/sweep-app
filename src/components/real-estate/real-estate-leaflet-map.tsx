@@ -52,18 +52,7 @@ type Props = {
   cityIndex?: MapCityEntry[];
 };
 
-const TILES = {
-  light: {
-    url: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
-    attribution:
-      '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/">CARTO</a>',
-  },
-  dark: {
-    url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
-    attribution:
-      '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/">CARTO</a>',
-  },
-} as const;
+
 
 function MapInvalidateSize() {
   const map = useMap();
@@ -224,7 +213,7 @@ export function RealEstateLeafletMap({
   const [embedDrill, setEmbedDrill] = useState<EmbedDrill | null>(null);
   const embedFetchRef = useRef(0);
 
-  const tiles = TILES[theme];
+
 
   const visibleZips = useMemo(() => {
     if (isEmbed) return embedDrill?.zips ?? [];
@@ -438,9 +427,9 @@ export function RealEstateLeafletMap({
             className="re-map-canvas"
             scrollWheelZoom={!isEmbed}
             zoomControl={!isEmbed}
-            attributionControl={!isEmbed}
+            attributionControl
           >
-            <TileLayer url={tiles.url} attribution={isEmbed ? '' : tiles.attribution} />
+            <TileLayer url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" maxNativeZoom={19} attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' />
             <MapInvalidateSize />
             <FlyTo center={flyTarget.center} zoom={flyTarget.zoom} bounds={flyTarget.bounds} />
 
@@ -558,3 +547,4 @@ export function RealEstateLeafletMap({
     </div>
   );
 }
+

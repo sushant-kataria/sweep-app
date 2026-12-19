@@ -23,7 +23,7 @@ const SAMPLE_INPUT = {
 
 function DealResultGrid({ result }: { result: DealAnalyzerResult }) {
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
+    <div className="sw-stats grid gap-3 sm:grid-cols-2">
       {[
         ['Monthly cash flow', formatUsd(result.monthlyCashFlow)],
         ['Annual cash flow', formatUsd(result.annualCashFlow)],
@@ -142,23 +142,23 @@ function DealAnalyzerForm() {
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="finance-field">
           <span>Purchase price ($)</span>
-          <input className="finance-input" value={purchasePrice} onChange={(e) => setPurchasePrice(e.target.value)} />
+          <input inputMode="decimal" className="finance-input" value={purchasePrice} onChange={(e) => setPurchasePrice(e.target.value)} />
         </label>
         <label className="finance-field">
           <span>Down payment (%)</span>
-          <input className="finance-input" value={downPaymentPct} onChange={(e) => setDownPaymentPct(e.target.value)} />
+          <input inputMode="decimal" className="finance-input" value={downPaymentPct} onChange={(e) => setDownPaymentPct(e.target.value)} />
         </label>
         <label className="finance-field">
           <span>Interest rate (%)</span>
-          <input className="finance-input" value={interestRate} onChange={(e) => setInterestRate(e.target.value)} />
+          <input inputMode="decimal" className="finance-input" value={interestRate} onChange={(e) => setInterestRate(e.target.value)} />
         </label>
         <label className="finance-field">
           <span>Monthly rent ($)</span>
-          <input className="finance-input" value={monthlyRent} onChange={(e) => setMonthlyRent(e.target.value)} />
+          <input inputMode="decimal" className="finance-input" value={monthlyRent} onChange={(e) => setMonthlyRent(e.target.value)} />
         </label>
         <label className="finance-field sm:col-span-2">
           <span>Monthly expenses — tax, insurance, maintenance ($)</span>
-          <input className="finance-input" value={monthlyExpenses} onChange={(e) => setMonthlyExpenses(e.target.value)} />
+          <input inputMode="decimal" className="finance-input" value={monthlyExpenses} onChange={(e) => setMonthlyExpenses(e.target.value)} />
         </label>
       </div>
 
@@ -209,3 +209,4 @@ export function DealAnalyzerPage() {
     </Suspense>
   );
 }
+

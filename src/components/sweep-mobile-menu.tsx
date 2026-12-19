@@ -2,13 +2,17 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Plus, Trash2, X } from 'lucide-react';
-import {
-  COMPANY_SECTIONS,
-  SWEEP_SECTIONS,
-  getActiveCompanySection,
-  getActiveSection,
-} from '@/components/sweep-header-nav';
+import { useEffect, useRef } from 'react';
+import { Plus, Trash2, X, House, ChartNoAxesCombined, SlidersHorizontal, FileText, Building2, Calculator, MapPinned, Info, Mail, CreditCard, ChevronRight } from 'lucide-react';
+
+const groups = [
+  ['Workspace', [
+    ['Home','/',House],['Stocks','/stock',ChartNoAxesCombined],['Screens','/finance/explore',SlidersHorizontal],
+    ['Reports','/finance',FileText],['Property','/real-estate',Building2],
+  ]],
+  ['Property tools', [['Deal analyzer','/real-estate/deal-analyzer',Calculator],['Market map','/real-estate/map',MapPinned]]],
+  ['Sweep', [['Plans & pricing','/pricing',CreditCard],['About','/about',Info],['Contact','/contact',Mail]]],
+] as const;
 
 type ConvItem = {
   id: string;
@@ -38,59 +42,29 @@ export function SweepMobileMenu({
   onDeleteConv,
 }: Props) {
   const pathname = usePathname();
-  const active = getActiveSection(pathname);
-  const activeCompany = getActiveCompanySection(pathname);
-
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const panel = dialog.current;
+    if (open && panel && !panel.open) panel.showModal();
+    return () => panel?.close();
+  }, [open]);
   if (!open) return null;
-
+  const current = pathname.startsWith('/finance/') ? '/finance/explore'
+    : /^\/real-estate\/(zip|markets|screens)\//.test(pathname) ? '/real-estate' : pathname;
   return (
-    <>
-      <div className="fixed inset-0 z-40 bg-[var(--v-fg)]/10 backdrop-blur-sm" onClick={onClose} />
-      <div className="safe-top fixed bottom-0 left-0 top-0 z-50 flex w-full max-w-sm flex-col border-r border-[var(--v-border)] bg-[var(--v-bg)]">
-        <div className="flex shrink-0 items-center justify-between border-b border-[var(--v-border)] px-4 py-3">
-          <span className="font-pixel text-base text-[var(--v-fg)]">Menu</span>
-          <button type="button" onClick={onClose} className="grok-ghost-btn" aria-label="Close menu">
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-
-        <div className="finance-scroll flex-1 overflow-y-auto px-3 py-4">
-          <p className="mb-2 px-1 text-[10px] font-medium uppercase tracking-wider text-[var(--v-fg-5)]">
-            Products
-          </p>
-          <nav className="sweep-mobile-menu-nav" aria-label="Product sections">
-            {SWEEP_SECTIONS.map(({ id, label, href }) => (
-              <Link
-                key={id}
-                href={href}
-                onClick={onClose}
-                className={`font-pixel sweep-mobile-nav-link${active === id ? ' sweep-mobile-nav-link--active' : ''}`}
-                aria-current={active === id ? 'page' : undefined}
-              >
-                {label}
-              </Link>
-            ))}
-          </nav>
-
-          <div className="mt-6 border-t border-[var(--v-border)] pt-4">
-            <p className="mb-2 px-1 text-[10px] font-medium uppercase tracking-wider text-[var(--v-fg-5)]">
-              Company
-            </p>
-            <nav className="sweep-mobile-menu-nav" aria-label="Company">
-              {COMPANY_SECTIONS.map(({ id, label, href }) => (
-                <Link
-                  key={id}
-                  href={href}
-                  onClick={onClose}
-                  className={`font-pixel sweep-mobile-nav-link${activeCompany === id ? ' sweep-mobile-nav-link--active' : ''}`}
-                  aria-current={activeCompany === id ? 'page' : undefined}
-                >
-                  {label}
-                </Link>
-              ))}
-            </nav>
-          </div>
-
+    <dialog ref={dialog} className="sw-drawer" aria-label="Sweep menu"
+      onCancel={onClose} onClick={e=>{if(e.target===e.currentTarget)onClose()}}>
+      <div className="sw-drawer-inner">
+        <header><Link href="/" onClick={onClose}>Sweep</Link>
+          <button type="button" onClick={onClose} aria-label="Close menu"><X size={21}/></button>
+        </header>
+        <div className="sw-drawer-body finance-scroll">
+          {groups.map(([title,items])=><nav aria-label={title} key={title}>
+            <h2>{title}</h2>
+            {items.map(([label,href,Icon])=><Link key={href} href={href} onClick={onClose} aria-current={current===href?'page':undefined}>
+              <Icon size={21}/><span>{label}</span><ChevronRight size={16}/>
+            </Link>)}
+          </nav>)}
           {includeChat && (
             <div className="mt-6 border-t border-[var(--v-border)] pt-4">
               <p className="mb-2 px-1 text-[10px] font-medium uppercase tracking-wider text-[var(--v-fg-5)]">
@@ -140,7 +114,7 @@ export function SweepMobileMenu({
                         e.stopPropagation();
                         onDeleteConv?.(c.id);
                       }}
-                      className="mr-2 flex h-6 w-6 shrink-0 items-center justify-center rounded text-[var(--v-fg-5)] opacity-100 transition-all hover:text-[var(--v-fg-3)]"
+                      className="mr-2 flex h-11 w-11 shrink-0 items-center justify-center rounded text-[var(--v-fg-5)] opacity-100 transition-all hover:text-[var(--v-fg-3)]"
                       aria-label="Delete conversation"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
@@ -158,6 +132,6 @@ export function SweepMobileMenu({
           </p>
         )}
       </div>
-    </>
+    </dialog>
   );
 }

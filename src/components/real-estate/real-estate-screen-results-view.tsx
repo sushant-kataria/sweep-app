@@ -143,7 +143,7 @@ export function RealEstateScreenResultsView({ screenId, backHref = '/real-estate
               )}
 
               <div className="overflow-x-auto rounded-xl border border-[var(--v-border)]">
-                <table className="finance-screen-table w-full min-w-[800px] text-sm">
+                <table className="sw-results finance-screen-table w-full min-w-[800px] text-sm">
                   <thead>
                     <tr>
                       <th>S.No.</th>
@@ -159,7 +159,7 @@ export function RealEstateScreenResultsView({ screenId, backHref = '/real-estate
                       <tr key={`${row.zip}-${index}`}>
                         <td>{(payload.page - 1) * payload.limit + index + 1}</td>
                         {payload.columns.map((col) => (
-                          <td key={col.id} className={col.align === 'right' ? 'text-right' : 'text-left'}>
+                          <td data-label={col.label} key={col.id} className={col.align === 'right' ? 'text-right' : 'text-left'}>
                             {col.id === 'zip' ? (
                               <Link
                                 href={`/real-estate/zip/${row.zip}`}
@@ -230,3 +230,4 @@ export function RealEstateScreenResultsView({ screenId, backHref = '/real-estate
     </div>
   );
 }
+
