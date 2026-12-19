@@ -3,7 +3,7 @@
 import type { FinancialTable, StockKeyMetric, StockProsCons, StockDocumentLink, GrowthStat } from '@/lib/stock-screener-types';
 
 function formatCell(value: number | null, unit: string): string {
-  if (value == null || !Number.isFinite(value)) return '—';
+  if (value == null || !Number.isFinite(value)) return 'N/A';
   if (unit.includes('%') || unit.includes('Ratio')) {
     return value.toFixed(2);
   }
@@ -31,7 +31,7 @@ export function StockFinancialTable({ table }: { table: FinancialTable }) {
       <section className="stock-financial-section" id={section}>
         <h2 className="stock-section-title">{table.title}</h2>
         <p className="text-sm text-[var(--v-fg-4)]">
-          No SEC XBRL data for this section. Some foreign issuers file 20-F/6-K instead of 10-K/10-Q — if you
+          No SEC XBRL data for this section. Some foreign issuers file 20-F/6-K instead of 10-K/10-Q, if you
           expected data here, the filing may use tags we do not parse yet.
         </p>
       </section>

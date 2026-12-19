@@ -955,16 +955,14 @@ function Chat({
                   <p className="text-[var(--v-fg)] text-sm">
                     {(() => {
                       const err = (error.message ?? '').toLowerCase();
-                      if (err.includes('tokens per day') || err.includes('tpd')) {
-                        return 'Daily token limit reached — resets in a few hours. Try again later.';
+                      if (err.includes('429') || err.includes('rate limit')) {
+                        const wait = err.match(/in (\d+) seconds/);
+                        return wait ? 'Chat is busy. Try again in '+wait[1]+' seconds.' : 'Chat is busy. Please try again shortly.';
                       }
-                      if (err.includes('429') || err.includes('rate limit') || err.includes('tpm')) {
-                        return 'Rate limit reached — please wait ~20 seconds and try again.';
-                      }
-                      return 'Something went wrong. Please try again.';
+                      return 'Chat is temporarily unavailable. Please try again.';
                     })()}
                   </p>
-                  <button onClick={() => window.location.reload()} className="mt-2 text-xs text-[var(--v-fg-3)] hover:text-[var(--v-fg)] underline underline-offset-2 transition-colors">Refresh page</button>
+                  <button onClick={() => void regenerate({body:{mode}})} className="mt-2 text-xs text-[var(--v-fg-3)] hover:text-[var(--v-fg)] underline underline-offset-2 transition-colors">Try again</button>
                 </div>
               )}
               <div ref={messagesEndRef} />

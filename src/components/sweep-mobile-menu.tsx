@@ -3,16 +3,16 @@
 import { useWorkspace } from './market-dock';
 
 import { usePathname } from 'next/navigation';
-import { useEffect, useRef } from 'react';
-import { AudioLines, Bookmark, Library, Plus, Trash2, X, House, ChartNoAxesCombined, SlidersHorizontal, FileText, Building2, Calculator, MapPinned, Info, Mail, CreditCard, ChevronRight } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { AudioLines, Bookmark, Library, Plus, Trash2, X, House, ChartNoAxesCombined, SlidersHorizontal, FileText, Building2, Calculator, MapPinned, Info, Mail, CreditCard, History } from 'lucide-react';
 
 const groups = [
   ['Workspace', [
     ['Home','/',House],['Sweep AI','/#ask',AudioLines],['Watchlist','/#watchlist',Bookmark],['Library','/#library',Library],['Stocks','/stock',ChartNoAxesCombined],['Screens','/finance/explore',SlidersHorizontal],
-    ['Reports','/finance',FileText],['Property','/real-estate',Building2],
+    ['Reports','/finance',FileText],['Real estate','/real-estate',Building2],
   ]],
   ['Property tools', [['Deal analyzer','/real-estate/deal-analyzer',Calculator],['Market map','/real-estate/map',MapPinned]]],
-  ['Sweep', [['Plans & pricing','/pricing',CreditCard],['About','/about',Info],['Contact','/contact',Mail]]],
+  ['Sweep', [['Pricing','/pricing',CreditCard],['About','/about',Info],['Contact','/contact',Mail]]],
 ] as const;
 
 type ConvItem = {
@@ -43,10 +43,13 @@ export function SweepMobileMenu({
   onDeleteConv,
 }: Props) {
   const pathname = usePathname()+useWorkspace();
+  const [historyPage,setHistoryPage] = useState<number|null>(null);
+  const lastPage = Math.max(0, Math.ceil(convs.length/4)-1);
+  const page = Math.min(historyPage ?? 0,lastPage);
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const panel = dialog.current;
-    if (open && panel && !panel.open) panel.showModal();
+    if (open && panel && !panel.open) { setHistoryPage(null); panel.showModal(); panel.querySelector<HTMLButtonElement>("header button")?.focus(); }
     return () => panel?.close();
   }, [open]);
   if (!open) return null;
@@ -59,35 +62,23 @@ export function SweepMobileMenu({
         <header><a href="/" onClick={onClose}>Sweep</a>
           <button type="button" onClick={onClose} aria-label="Close menu"><X size={21}/></button>
         </header>
-        <div className="sw-drawer-body finance-scroll">
-          {groups.map(([title,items])=><nav aria-label={title} key={title}>
+        <div className="sw-drawer-body">
+          {historyPage===null && groups.map(([title,items])=><nav aria-label={title} key={title}>
             <h2>{title}</h2>
             {items.map(([label,href,Icon])=><a key={href} href={href} onClick={onClose} aria-current={current===href?'page':undefined}>
-              <Icon size={21}/><span>{label}</span><ChevronRight size={16}/>
+              <Icon size={21}/><span>{label}</span>
             </a>)}
           </nav>)}
-          {includeChat && (
-            <div className="mt-6 border-t border-[var(--v-border)] pt-4">
-              <p className="mb-2 px-1 text-[10px] font-medium uppercase tracking-wider text-[var(--v-fg-5)]">
-                Chats
-              </p>
-              <button
-                type="button"
-                onClick={() => {
-                  onClose();
-                  onNewConv?.();
-                }}
-                className="mb-3 flex w-full items-center gap-2 rounded-xl border border-[var(--v-border)] bg-[var(--v-surface)] px-3 py-2.5 text-sm font-medium text-[var(--v-fg)] transition-colors hover:bg-[var(--v-border)]"
-              >
-                <Plus className="h-4 w-4 text-[var(--v-fg-3)]" />
-                New chat
-              </button>
-
-              <div className="space-y-1">
-                {convs.length === 0 && (
-                  <p className="py-6 text-center text-xs text-[var(--v-fg-4)]">No conversations yet</p>
-                )}
-                {convs.map((c) => (
+          {includeChat && historyPage===null && <div className="sw-menu-actions">
+            <button type="button" onClick={()=>{onClose();onNewConv?.()}}><Plus size={18}/>New chat</button>
+            <button type="button" onClick={()=>setHistoryPage(0)}><History size={18}/>History</button>
+          </div>}
+          {includeChat && historyPage!==null && <section className="sw-menu-history">
+            <button type="button" onClick={()=>setHistoryPage(null)}>All sections</button>
+            <h2>Recent chats</h2>
+            <div className="space-y-1">
+              {!convs.length && <p>No conversations yet</p>}
+              {convs.slice(page*4,page*4+4).map((c) => (
                   <div
                     key={c.id}
                     className={`group relative flex items-center rounded-lg transition-colors ${
@@ -121,17 +112,15 @@ export function SweepMobileMenu({
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
                   </div>
-                ))}
-              </div>
+              ))}
             </div>
-          )}
+            {lastPage>0 && <div className="sw-menu-actions">
+              <button disabled={!page} onClick={()=>setHistoryPage(page-1)}>Previous</button>
+              <button disabled={page>=lastPage} onClick={()=>setHistoryPage(page+1)}>Next</button>
+            </div>}
+            <p>Chats are saved in this browser for 5 minutes.</p>
+          </section>}
         </div>
-
-        {includeChat && (
-          <p className="shrink-0 border-t border-[var(--v-border)] px-4 py-3 text-center text-[10px] text-[var(--v-fg-5)]">
-            Chats saved in this browser for 5 minutes
-          </p>
-        )}
       </div>
     </dialog>
   );

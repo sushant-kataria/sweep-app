@@ -56,7 +56,7 @@
   .finance-shell.stock-app {
     --v-bg:#fffefa;--v-fg:#201f1b;--paper:#f3f2ed;--ink2:#63625b;
     --edge:#deded6;--gain:#006c4d;--loss:#b42c39;--link:#1d5598;--amber:#8f5605;
-    background:var(--v-bg);color:var(--v-fg);font-family:-apple-system,BlinkMacSystemFont,"Inter",Arial,sans-serif;
+    background:var(--v-bg);color:var(--v-fg);font-family:var(--font-geist-sans),system-ui,sans-serif;
     height:100vh;height:100dvh;max-height:100dvh;
   }
   .dark .finance-shell.stock-app {
@@ -150,4 +150,28 @@
   .dark .stock-app .phone-sheet{color-scheme:dark}
   .stock-app .sq-options select{color-scheme:light}
   .dark .stock-app .sq-options select{color-scheme:dark}
+}
+
+.stock-app .sq{--up:var(--sw-up);--down:var(--sw-down);--muted:var(--sw-dim);--rule:var(--sw-border)}
+.stock-app .stock-report-title{letter-spacing:-.04em;text-wrap:balance;line-height:1.16}
+.stock-app .stock-section-title,.stock-app .sq-heading{letter-spacing:-.04em;text-transform:none;font-weight:600;color:var(--sw-ink)}
+.stock-app .sq-facts strong{letter-spacing:-.025em;font-weight:600;color:var(--sw-ink);overflow-wrap:anywhere}
+.stock-app .stock-section-nav-link{border-radius:24px;padding:9px 14px;font-size:14px;letter-spacing:-.02em;font-weight:550}
+.stock-app .stock-section-nav-link:is(:hover,:focus-visible){background:var(--sw-panel);color:var(--sw-ink)}
+.stock-app :is(button,a):focus-visible{outline:2px solid var(--sw-up);outline-offset:2px}
+.stock-app a.sq-blue{font-size:14px;color:var(--sw-ink);font-weight:550;text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--sw-dim)}
+@media(min-width:768px){
+ .stock-app .stock-report-title{font-size:clamp(25px,2.4vw,34px);font-weight:600}
+ .stock-app .stock-report-meta>p{margin-top:6px;font-size:13px}
+ .stock-app .finance-report-header{gap:20px;padding-block:16px;border:0}
+ .stock-app .finance-report-header-actions{gap:8px}
+ .stock-app .finance-report-header-actions :is(input,button.finance-secondary-btn){min-height:42px;border-radius:24px;font-size:14px}
+ .stock-app .stock-section-nav{padding-block:10px;border-color:var(--sw-border)}
+ .stock-app .sq-price strong{font-size:clamp(36px,4vw,50px);letter-spacing:-.055em}
+ .stock-app .sq-range{padding:4px;border-radius:24px;background:var(--sw-panel)}
+ .stock-app .sq-range button{font-size:13px;font-weight:550;color:var(--sw-dim)}
+ .stock-app .sq-range button[aria-pressed=true]{background:var(--sw-bg);color:var(--sw-ink);box-shadow:0 1px 4px #0002}
+ .stock-app .sq-heading,.stock-app .stock-section-title{display:block;font-size:22px;line-height:1.25;margin:24px 0 14px}
+ .stock-app .sq-facts{border:0;border-radius:20px;padding:22px;background:var(--sw-panel);font-size:13px;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));gap:20px}
+ .stock-app .sq-facts strong{display:block;font-size:20px;margin-top:4px}
 }

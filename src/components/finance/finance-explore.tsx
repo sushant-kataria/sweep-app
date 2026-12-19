@@ -14,6 +14,7 @@ import {
   type FinanceSector,
 } from '@/lib/finance-screens';
 import { FreeTierExplainer } from '@/components/auth/free-tier-explainer';
+import { publicPreview } from '@/lib/public-preview';
 import { FREE_SAMPLE_ROWS } from '@/lib/free-tier';
 
 type Props = {
@@ -84,8 +85,8 @@ export function FinanceExplore({ onSelectTicker, onSelectCompany }: Props) {
   const count=view==='Sectors'?filteredSectors.length:sections.reduce((n,c)=>n+c.items.length,0);
   return (
     <div className="sw-space">
-      <h1>Screens</h1>
-      <p className="sw-sub">Find stocks by strategy, industry or company.</p>
+      <h1>Stock screens</h1>
+      <p className="sw-sub">Explore investment strategies, browse sectors or find a company.</p>
       <div className="sw-segments" role="group" aria-label="Browse by">
         {['Strategies','Sectors','Company'].map(v=><button type="button" key={v} aria-pressed={view===v}
           onClick={()=>{setView(v);setScreenQuery('');setCategory('all')}}>{v}</button>)}
@@ -101,14 +102,14 @@ export function FinanceExplore({ onSelectTicker, onSelectCompany }: Props) {
             <option value="all">All groups</option>{FINANCE_SCREEN_CATEGORIES.map(c=><option key={c.id} value={c.id}>{c.label}</option>)}
           </select>}
         </div>
-        {view==='Strategies'&&<p className="sw-sub">Preview up to {FREE_SAMPLE_ROWS} rows free. Curated lists are starting points for research.</p>}
+        {!publicPreview&&view==='Strategies'&&<p className="sw-sub">Preview up to {FREE_SAMPLE_ROWS} rows free. Curated lists are starting points for research.</p>}
         {!count&&<div className="sw-empty">No matches. <button onClick={()=>{setCategory('all');setScreenQuery('')}}>Clear filters</button></div>}
         {view==='Sectors'?<><h2>Industries <small>{count}</small></h2><div className="sw-list">
           {filteredSectors.map(sector=><SectorLinkCard key={sector.id} sector={sector}/>)}</div></>
           :sections.map(c=><section key={c.id}><h2>{c.label} <small>{c.items.length}</small></h2>
             <div className="sw-list">{c.items.map(screen=><ScreenLinkCard key={screen.id} screen={screen}/>)}</div></section>)}
       </>}
-      <details className="sw-guide"><summary>What’s included for free?</summary><FreeTierExplainer /></details>
+      {!publicPreview && <details className="sw-guide"><summary>What’s included for free?</summary><FreeTierExplainer /></details>}
     </div>
   );
 }

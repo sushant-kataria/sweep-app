@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import { Calculator, ChevronRight, Search } from 'lucide-react';
 import { formatDom, formatPct, formatUsd, formatYield } from '@/lib/real-estate-market/format';
 import { searchRealEstateScreens } from '@/lib/real-estate-market/screens';
+import { publicPreview } from '@/lib/public-preview';
 import { FREE_SAMPLE_ROWS } from '@/lib/free-tier';
 import type { MapCityEntry, MapMetroLite } from '@/lib/real-estate-market/map-data';
 import type { MetroSummary } from '@/lib/real-estate-market/types';
@@ -76,8 +77,8 @@ export function RealEstateExplore({ metros, mapMetrosLite, cityIndex, generatedA
     return (a.medianSalePrice-b.medianSalePrice)*(order==='low'?1:-1);
   });
   const count=view==='Markets'?sorted.length:filteredScreens.length;
-  return <div className="sw-space">
-    <h1>Property</h1>
+  return <div className="sw-space sw-property">
+    <h1>Real estate</h1>
     <p className="sw-sub">{metros.length} US metros · Redfin data updated {new Date(generatedAt).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'})}</p>
     <Link href="/real-estate/deal-analyzer" className="sw-action">
       <Calculator size={23}/><span>Deal analyzer<small>Explore mortgage payments and cash flow</small></span><ChevronRight size={19}/>
@@ -90,17 +91,17 @@ export function RealEstateExplore({ metros, mapMetrosLite, cityIndex, generatedA
         <label className="sw-find"><Search size={18}/><input type="search" value={query} onChange={e=>setQuery(e.target.value)}
           placeholder={view==='Markets'?'Metro or state':'Search screens'} aria-label="Search property"/></label>
         {view==='Markets'&&<select className="sw-filter" aria-label="Sort markets" value={order} onChange={e=>setOrder(e.target.value)}>
-          <option value="name">A to Z</option><option value="low">Price ↑</option><option value="high">Price ↓</option>
+          <option value="name">A to Z</option><option value="low">Lowest price</option><option value="high">Highest price</option>
         </select>}
       </div>
       <h2>{view==='Markets'?'Metro areas':'Investor screens'} <small>{count}</small></h2>
-      <p className="sw-sub">{view==='Markets'?'Prices are averages of ZIP-level medians.':('Preview up to '+FREE_SAMPLE_ROWS+' rows free. Rent assumes 0.7% of price per month. Yields are illustrative.')}</p>
+      <p className="sw-sub">{view==='Markets'?'Prices are averages of ZIP-level medians.':((publicPreview?'':'Preview up to '+FREE_SAMPLE_ROWS+' rows free. ')+'Rent assumes 0.7% of price per month. Yields are illustrative.')}</p>
       {!count&&<div className="sw-empty">No matches. <button onClick={()=>setQuery('')}>Clear search</button></div>}
-      <div className="sw-list">{view==='Markets'?sorted.map(m=><MetroCard metro={m} key={m.slug}/>):filteredScreens.map(screen=><ScreenCard key={screen.id} screen={screen}/>)}</div>
+      <div className={view==='Markets'?'sw-list sw-metros':'sw-list'}>{view==='Markets'?sorted.map(m=><MetroCard metro={m} key={m.slug}/>):filteredScreens.map(screen=><ScreenCard key={screen.id} screen={screen}/>)}</div>
     </>}
     <details className="sw-guide"><summary>Data and coverage</summary>
-      <p>Rent is estimated at 0.7% of sale price per month. Verify rents independently. <a href={source} target="_blank" rel="noopener noreferrer">Redfin source ↗</a></p>
-      <RealEstateToolsGuide />
+      <p>Rent is estimated at 0.7% of sale price per month. Verify rents independently. <a href={source} target="_blank" rel="noopener noreferrer">Redfin source</a></p>
+      {!publicPreview && <RealEstateToolsGuide />}
     </details>
   </div>;
 }
@@ -138,7 +139,7 @@ export function MetroDetailView({ metro }: { metro: MetroSummary }) {
                     {z.zip}
                   </Link>
                 </td>
-                <td>{z.city ?? '—'}</td>
+                <td>{z.city ?? 'N/A'}</td>
                 <td className="text-right">{formatUsd(z.medianSalePrice, true)}</td>
                 <td className="text-right">{formatUsd(z.estMonthlyRent)}</td>
                 <td className="text-right">{formatYield(z.grossYield)}</td>
@@ -184,7 +185,7 @@ export function ZipDetailView({ zip }: { zip: import('@/lib/real-estate-market/t
 
       <div className="mt-4 flex flex-wrap gap-2">
         <Link href={`/real-estate/markets/${zip.metroSlug}`} className="finance-secondary-btn text-sm">
-          ← Back to {zip.metro}
+          Back to {zip.metro}
         </Link>
         <Link
           href={`/real-estate/deal-analyzer?price=${zip.medianSalePrice ?? ''}&rent=${zip.estMonthlyRent ?? ''}`}

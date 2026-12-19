@@ -3,7 +3,7 @@
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { Suspense, useRef, useCallback, useEffect, useState } from 'react';
-import { Loader2, ArrowLeft, Moon, Sun, Search, Bookmark, ChartNoAxesCombined, Sparkles, BookOpen, X } from 'lucide-react';
+import { Loader2, ChevronLeft, Moon, Sun, Search, Bookmark, ChartNoAxesCombined, Sparkles, BookOpen, X } from 'lucide-react';
 import { ComparisonTable } from '@/components/dashboard/comparison-table';
 import { CompanySearch } from '@/components/finance/company-search';
 import { FinanceSplitView } from '@/components/finance/finance-split-view';
@@ -162,7 +162,7 @@ function StockPageContent() {
   return (
     <div className={session ? 'finance-shell stock-app' : 'finance-shell'}>
       {session && <header className="phone-top">
-        <Link aria-label="Sweep home" href="/"><ArrowLeft /></Link>
+        <Link aria-label="Sweep home" href="/"><ChevronLeft /></Link>
         <strong>{session.ticker}</strong>
         <button type="button" aria-label={theme === 'dark' ? 'Use light mode' : 'Use dark mode'} onClick={toggleTheme}>
           {theme === 'dark' ? <Sun /> : <Moon />}
@@ -216,7 +216,7 @@ function StockPageContent() {
                           <p className="text-xs text-[var(--v-fg-4)]">
                             {session.sector}<span className="desktop-symbol">
                             {isSecFiler || screener?.cik ? (
-                              <> · CIK {screener?.cik ?? '—'} · SEC EDGAR + live market</>
+                              <> · CIK {screener?.cik ?? 'N/A'} · SEC EDGAR + live market</>
                             ) : isSecFiler === false ? (
                               <> · Market data only · Yahoo Finance</>
                             ) : (
@@ -236,9 +236,9 @@ function StockPageContent() {
                           disabled={loading}
                           placeholder="Search another company…"
                         />
-                        <button type="button" aria-expanded={showAI} onClick={() => setShowAI(!showAI)} className="finance-secondary-btn">{showAI ? 'Hide AI' : '✦ Ask Sweep'}</button>
+                        <button type="button" aria-expanded={showAI} onClick={() => setShowAI(!showAI)} className="finance-secondary-btn">{showAI ? 'Hide AI' : 'Ask Sweep AI'}</button>
                         <button type="button" onClick={resetView} className="finance-secondary-btn">
-                          New screen
+                          Change stock
                         </button>
                       </div>
                     </div>
@@ -273,7 +273,7 @@ function StockPageContent() {
                           <StockProsConsPanel prosCons={screener.prosCons} />
                           <p className="text-[11px] text-[var(--v-fg-4)]">
                             <Link href={screener.financeReportUrl} className="underline-offset-2 hover:underline">
-                              Open full balance sheet analysis →
+                              View balance sheet
                             </Link>
                           </p>
                         </>
@@ -387,7 +387,7 @@ function StockPageContent() {
                     dialog.current?.close();
                     requestAnimationFrame(()=> (document.getElementById(id) || document.getElementById('summary'))?.scrollIntoView());
                   }}>{label}</button>)}
-              <Link href="/finance/explore">Stock screens →</Link>
+              <Link href="/finance/explore">Stock screens</Link>
             </>}
           </div>
         </dialog>

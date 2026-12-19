@@ -41,7 +41,7 @@ export function StockDataFreshness({ screener, market }: Props) {
     },
     {
       label: 'Latest SEC filing',
-      value: screener.latestFilingDate ?? '—',
+      value: screener.latestFilingDate ?? 'N/A',
       hint: 'Most recent 10-K/10-Q in documents',
     },
     {

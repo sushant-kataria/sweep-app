@@ -182,8 +182,8 @@ export function StockMarketPanel({ticker,companyName,onSnapshot}:Props){
     : <Graph key={period+other} bars={chart.bars} name={ticker} peer={peer?.bars} other={other} period={period} average={average} candles={candles}/>}
     {q && <h2 className="sq-heading">Key statistics</h2>}
     {q && <div className="sq-facts">
-      {[['Previous close',fmt(q.previousClose)],['52-week low',q.fiftyTwoWeekLow==null?'—':fmt(q.fiftyTwoWeekLow)],['52-week high',q.fiftyTwoWeekHigh==null?'—':fmt(q.fiftyTwoWeekHigh)],['Volume',q.volume==null?'—':volume.format(q.volume)]].map(([k,v])=><div key={k}>{k}<strong>{v}</strong></div>)}
+      {[['Previous close',fmt(q.previousClose)],['52-week low',q.fiftyTwoWeekLow==null?'N/A':fmt(q.fiftyTwoWeekLow)],['52-week high',q.fiftyTwoWeekHigh==null?'N/A':fmt(q.fiftyTwoWeekHigh)],['Volume',q.volume==null?'N/A':volume.format(q.volume)]].map(([k,v])=><div key={k}>{k}<strong>{v}</strong></div>)}
     </div>}
-    <Link className="sq-blue" href={'/finance?generate=1&ticker='+encodeURIComponent(ticker)}>View SEC financials →</Link>
+    <Link className="sq-blue" href={'/finance?generate=1&ticker='+encodeURIComponent(ticker)}>View SEC financials</Link>
   </section>
 }

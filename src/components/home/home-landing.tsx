@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback,useEffect, useState } from 'react';
-import { ArrowUpRight, Building2, FileText, SlidersHorizontal, Search, ChevronRight } from 'lucide-react';
+import { Building2, FileText, SlidersHorizontal, Search, ChevronRight } from 'lucide-react';
 import { CompanySearch } from '@/components/finance/company-search';
 import { StockLogo } from '@/components/stock/stock-logo';
 
@@ -89,11 +89,11 @@ export function HomeLanding({view='',conversations=[],onSelect}:{view?:string;co
   const list=saved.length||watch?saved:Object.keys(companies);
   if(view==='#library')return <div className="sw-home">
     <h1>Library</h1>
-    <a href="/finance" className="sw-banner"><Ribbon/><strong>Financial reports</strong><span>Open report builder ↗</span></a>
+    <a href="/finance" className="sw-banner"><Ribbon/><strong>Financial reports</strong><span>Open report builder</span></a>
     <div className="sw-heading"><h2>Recent conversations</h2><small>On this device</small></div>
     {!!conversations.length&&<input className="sw-history-filter" aria-label="Search conversations" placeholder="Search conversations" value={query} onChange={e=>setQuery(e.target.value)}/>}
     {recent.map(c=><button className="sw-history" key={c.id} onClick={()=>onSelect?.(c.id)}><strong>{c.title}</strong><small>{new Date(c.updatedAt).toLocaleDateString()}</small></button>)}
-    {!recent.length&&<p className="sw-note">{query?'No matching conversations.':'Your recent chats will appear here. '}<a href="/#ask">Open Sweep AI ↗</a></p>}
+    {!recent.length&&<p className="sw-note">{query?'No matching conversations.':'Your recent chats will appear here. '}<a href="/#ask">Open Sweep AI</a></p>}
     </div>;
   return <div className="sw-home">
     <div className="sw-intro">
@@ -117,7 +117,7 @@ export function HomeLanding({view='',conversations=[],onSelect}:{view?:string;co
     </div>
     {message&&<p role="status">{message}</p>}
     {!watch&&<>
-    <a href="/#ask" className="sw-banner"><Ribbon/><strong>Ask Sweep AI</strong><span>Research with Pro <ArrowUpRight size={17}/></span></a>
+    <a href="/#ask" className="sw-banner"><Ribbon/><strong>Ask Sweep AI</strong><span>Start a conversation</span></a>
     <div className="sw-heading"><h2>US markets</h2><small>1 month · USD</small></div>
     <div className="sw-funds">{funds.map(([symbol,name])=><Quote key={symbol} symbol={symbol} name={name} onMove={onMove} fund/>)}</div>
     {ranked.length===3&&<p className="sw-brief">{ranked.filter(([s])=>Number(moves[s])>0).length} of 3 funds gained over the past month.{moves[leader[0]]!==moves[ranked[2][0]]&&' '+leader[0]+' led at '+(Number(moves[leader[0]])>0?'+':'')+Number(moves[leader[0]]).toFixed(2)+'%.'}</p>}
@@ -135,7 +135,7 @@ export function HomeLanding({view='',conversations=[],onSelect}:{view?:string;co
         <div className="sw-heading"><h2>Research tools</h2></div>
         <a href="/stock" className="sw-tool"><Search size={22}/><span><strong>Stocks</strong><small>Explore prices and company filings</small></span><ChevronRight size={17}/></a>
         {tools.map(({url,label,description,Icon})=><Link key={url} href={url} className="sw-tool"><Icon size={22}/><span><strong>{label}</strong><small>{description}</small></span><ChevronRight size={17}/></Link>)}
-        <Link href="/real-estate/deal-analyzer" className="sw-pill">Analyze a property <ArrowUpRight size={18}/></Link>
+        <Link href="/real-estate/deal-analyzer" className="sw-pill">Analyze a property</Link>
       </section>
     </div>
     <footer>{[['/about','About'],['/pricing','Pricing'],['/contact','Contact']].map(([url,label])=><Link href={url} key={url}>{label}</Link>)}</footer>

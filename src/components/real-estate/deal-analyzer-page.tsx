@@ -45,7 +45,7 @@ function DealResultGrid({ result }: { result: DealAnalyzerResult }) {
 
 function SampleDealPreview() {
   const sample = useMemo(
-    () => analyzeDeal(SAMPLE_INPUT, 'Sample — $250k purchase, 20% down, 6.5% rate, $1,800/mo rent'),
+    () => analyzeDeal(SAMPLE_INPUT, 'Sample, $250k purchase, 20% down, 6.5% rate, $1,800/mo rent'),
     [],
   );
 
@@ -59,7 +59,7 @@ function SampleDealPreview() {
         </div>
       </div>
       <p className="free-sample-banner-desc">
-        This is real math on a fixed example property — not your data. It shows what the deal analyzer outputs so you
+        This is real math on a fixed example property, not your data. It shows what the deal analyzer outputs so you
         can evaluate Sweep before upgrading. Pro lets you plug in any purchase price, rent, and expenses.
       </p>
       <p className="free-sample-banner-desc !mt-2 text-[0.6875rem]">
@@ -134,7 +134,7 @@ function DealAnalyzerForm() {
       <div className="finance-explore-hero">
         <h1 className="text-xl font-semibold text-[var(--v-fg)]">Deal analyzer</h1>
         <p className="mt-1 text-sm text-[var(--v-fg-3)]">
-          Manual deal input — no street-level comps. Uses FRED 30-year mortgage rate when you leave rate blank.
+          Enter details for a single property. Uses FRED 30-year mortgage rate when you leave rate blank.
         </p>
         {rateHint && <p className="mt-1 text-[11px] text-[var(--v-fg-5)]">{rateHint}</p>}
       </div>
@@ -157,7 +157,7 @@ function DealAnalyzerForm() {
           <input inputMode="decimal" className="finance-input" value={monthlyRent} onChange={(e) => setMonthlyRent(e.target.value)} />
         </label>
         <label className="finance-field sm:col-span-2">
-          <span>Monthly expenses — tax, insurance, maintenance ($)</span>
+          <span>Monthly expenses ($)</span>
           <input inputMode="decimal" className="finance-input" value={monthlyExpenses} onChange={(e) => setMonthlyExpenses(e.target.value)} />
         </label>
       </div>
@@ -170,7 +170,7 @@ function DealAnalyzerForm() {
           Run analysis
         </button>
         <Link href="/real-estate" className="finance-secondary-btn">
-          ← Markets
+          All markets
         </Link>
       </div>
 

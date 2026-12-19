@@ -6,9 +6,9 @@ import { usePathname } from 'next/navigation';
 export type SweepSection = 'stock' | 'screens' | 'real-estate';
 
 export const SWEEP_SECTIONS: { id: SweepSection; label: string; href: string }[] = [
-  { id: 'stock', label: 'Stock', href: '/stock' },
+  { id: 'stock', label: 'Stocks', href: '/stock' },
   { id: 'screens', label: 'Stock screens', href: '/finance/explore' },
-  { id: 'real-estate', label: 'Real Estate', href: '/real-estate' },
+  { id: 'real-estate', label: 'Real estate', href: '/real-estate' },
 ];
 
 export type CompanySection = 'about' | 'pricing' | 'contact';
@@ -34,7 +34,7 @@ export function getActiveCompanySection(pathname: string): CompanySection | null
 }
 
 export function navLinkClass(active: boolean) {
-  return `font-pixel text-base leading-none tracking-normal sweep-header-nav-link${active ? ' sweep-header-nav-link--active' : ''}`;
+  return `sweep-header-nav-link${active ? ' sweep-header-nav-link--active' : ''}`;
 }
 
 type Props = {

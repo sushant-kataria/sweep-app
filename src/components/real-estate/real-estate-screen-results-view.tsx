@@ -21,7 +21,7 @@ function cellValue(row: RealEstateScreenResults['rows'][number], colId: string):
     case 'zip':
       return row.zip;
     case 'city':
-      return row.city ?? '—';
+      return row.city ?? 'N/A';
     case 'metro':
       return row.metro;
     case 'price':
@@ -35,11 +35,11 @@ function cellValue(row: RealEstateScreenResults['rows'][number], colId: string):
     case 'yoy':
       return formatPct(row.priceYoy != null ? row.priceYoy * 100 : null);
     case 'score':
-      return row.dealScore != null ? String(row.dealScore) : '—';
+      return row.dealScore != null ? String(row.dealScore) : 'N/A';
     case 'signal':
-      return row.signal ?? '—';
+      return row.signal ?? 'N/A';
     default:
-      return '—';
+      return 'N/A';
   }
 }
 
@@ -109,9 +109,9 @@ export function RealEstateScreenResultsView({ screenId, backHref = '/real-estate
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <Link href={backHref} className="text-xs text-[var(--v-fg-4)] underline-offset-2 hover:underline">
-                    ← Real estate
+                    Real estate
                   </Link>
-                  <h1 className="mt-1 text-lg font-semibold text-[var(--v-fg)]">{payload.title}</h1>
+                  <h1 className="screen-results-title">{payload.title}</h1>
                   {payload.preview && payload.samplePreview && (
                     <div className="mt-1">
                       <FreeSampleBadge

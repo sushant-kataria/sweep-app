@@ -183,25 +183,27 @@ const groq = createGroq({
   apiKey: process.env.GROQ_API_KEY,
 });
 
-// OpenRouter/Gemini first — Groq free tier has tight TPM with long tool prompts.
+// Per-instance cooldowns avoid immediately retrying a throttled upstream.
+const limitedUntil = new Map<string, number>();
 function getModels() {
   const models = [];
-  if (process.env.OPENROUTER_API_KEY) models.push(openrouter.chat('meta-llama/llama-3.3-70b-instruct:free'));
-  if (process.env.GOOGLE_GENERATIVE_AI_API_KEY) models.push(google('gemini-2.0-flash'));
-  if (process.env.GROQ_API_KEY) models.push(groq('llama-3.3-70b-versatile'));
+  if (process.env.OPENROUTER_API_KEY) models.push(openrouter.chat('openrouter/free'));
+  if (process.env.GOOGLE_GENERATIVE_AI_API_KEY) models.push(google('gemini-3.1-flash-lite'));
+  if (process.env.GROQ_API_KEY) models.push(groq('openai/gpt-oss-20b'));
   return models;
 }
 
-function isRateLimit(e: any) {
-  const msg = String(e?.message ?? e?.errorText ?? '').toLowerCase();
-  return (
-    e?.statusCode === 429 ||
-    e?.status === 429 ||
-    msg.includes('429') ||
-    msg.includes('rate limit') ||
-    msg.includes('quota') ||
-    msg.includes('tpm')
-  );
+function recordFailure(id: string, cause: unknown) {
+  const error = cause as { statusCode?:number; status?:number; message?:string; responseHeaders?:Record<string,string> };
+  const status = error?.statusCode ?? error?.status;
+  const limited = status === 429 || /rate.limit|quota exceeded|resource_exhausted|too many requests/i.test(error?.message ?? '');
+  if (limited) {
+    const raw = error?.responseHeaders?.['retry-after'];
+    const seconds = raw ? (Number(raw) || (Date.parse(raw)-Date.now())/1000) : 60;
+    limitedUntil.set(id, Date.now()+1000*Math.min(3600,Math.max(1,seconds||60)));
+  }
+  console.warn('Chat fallback', id, status ?? 'stream', limited ? 'limited' : 'unavailable');
+  return limited;
 }
 
 function getLastUserText(messages: UIMessage[]): string {
@@ -293,19 +295,6 @@ function buildShortcutStream(shortcut: ChartShortcut) {
   return createUIMessageStreamResponse({ stream });
 }
 
-function streamChunkHasError(text: string) {
-  return text.includes('"type":"error"') || text.includes('"type": "error"');
-}
-
-function streamChunkHasContent(text: string) {
-  return (
-    text.includes('tool-input-start') ||
-    text.includes('tool-output-available') ||
-    text.includes('"type":"text-delta"') ||
-    text.includes('"type": "text-delta"')
-  );
-}
-
 export async function POST(req: Request) {
   if (!(await canUseProFeatures())) {
     return new Response(JSON.stringify({ error: 'Pro subscription required for AI chat.' }), {
@@ -367,7 +356,16 @@ export async function POST(req: Request) {
     }
   }
 
+  let allLimited = true;
+  const started = Date.now();
   for (const model of models) {
+    if ((limitedUntil.get(model.modelId) ?? 0) > Date.now()) continue;
+    if (req.signal.aborted) return new Response(null, {status:499});
+    if (Date.now()-started > 45000) { allLimited = false; break; }
+    let failure: unknown;
+    const controller = new AbortController();
+    const abortSignal = AbortSignal.any([req.signal, controller.signal]);
+    const deadline = setTimeout(()=>controller.abort(), 13500);
     try {
       const result = isChat
         ? streamText({
@@ -376,85 +374,88 @@ export async function POST(req: Request) {
             messages: modelMessages,
             tools: dashboardTools,
             stopWhen: stepCountIs(10),
-            maxRetries: 0,
+            maxRetries: 0, abortSignal,
+            onError: ({error}) => { failure = error; },
           })
         : isFinance
         ? streamText({
             model,
             system: buildFinanceSystemPrompt(reportContext!),
             messages: modelMessages,
-            maxRetries: 0,
+            maxRetries: 0, abortSignal,
+            onError: ({error}) => { failure = error; },
           })
         : isStock
         ? streamText({
             model,
             system: buildStockSystemPrompt(stockContext!),
             messages: modelMessages,
-            maxRetries: 0,
+            maxRetries: 0, abortSignal,
+            onError: ({error}) => { failure = error; },
           })
         : isRealEstate
         ? streamText({
             model,
             system: buildRealEstateSystemPrompt(realEstateContext!),
             messages: modelMessages,
-            maxRetries: 0,
+            maxRetries: 0, abortSignal,
+            onError: ({error}) => { failure = error; },
           })
         : streamText({
             model,
             system: nemotronSystemPrompts[mode as 'search' | 'code'],
             messages: modelMessages,
-            maxRetries: 0,
+            maxRetries: 0, abortSignal,
+            onError: ({error}) => { failure = error; },
           });
 
+      // AI SDK sends metadata before errors. Wait for a visible answer or a tool
+      // result, then forward that same stream exactly once, including its prefix.
       const modelResponse = result.toUIMessageStreamResponse();
-      if (!modelResponse.body) continue;
-
-      // Tee the stream: peek branch detects errors, main branch goes to client.
-      // tee() buffers so mainStream still has all chunks even after we read from peekStream.
-      const [peekStream, mainStream] = modelResponse.body.tee();
-      const reader = peekStream.getReader();
-      let isStreamError = false;
-
+      if (!modelResponse.body) throw new Error('Empty stream');
+      const [probe, body] = modelResponse.body.tee();
+      const reader = probe.getReader();
+      const decoder = new TextDecoder();
+      let pending = '';
+      let ready = false;
       try {
-        // Peek SSE stream (AI SDK v5) for early errors before committing to this model.
-        for (let i = 0; i < 8; i++) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          const text = new TextDecoder().decode(value);
-          if (streamChunkHasError(text)) {
-            isStreamError = true;
-            break;
+        while (!ready && !failure && !abortSignal.aborted) {
+          const part = await reader.read();
+          if (part.done) break;
+          pending += decoder.decode(part.value,{stream:true});
+          const lines = pending.split('\n');
+          pending = lines.pop() ?? '';
+          for (const line of lines) {
+            if (!line.startsWith('data:')) continue;
+            const data = line.slice(5).trim();
+            if (!data || data === '[DONE]') continue;
+            const event = JSON.parse(data);
+            if (event.type === 'error' || event.type === 'abort') {
+              failure ??= new Error('Upstream stream failed');
+              break;
+            }
+            if ((event.type === 'text-delta' && event.delta?.trim()) ||
+                event.type === 'tool-output-available') { ready = true; break; }
           }
-          if (streamChunkHasContent(text)) break;
         }
-      } catch (peekErr: any) {
-        isStreamError = isRateLimit(peekErr);
-        if (!isStreamError) { reader.releaseLock(); throw peekErr; }
+      } finally {
+        void reader.cancel().catch(()=>{});
+        if (!ready || failure || abortSignal.aborted) void body.cancel().catch(()=>{});
       }
-
-      reader.releaseLock();
-      peekStream.cancel().catch(() => {});
-
-      if (isStreamError) {
-        console.warn('[Rate limit] Stream error detected, trying next model');
-        mainStream.cancel().catch(() => {});
-        continue;
-      }
-
-      return new Response(mainStream, { headers: modelResponse.headers });
-
-    } catch (error: any) {
-      if (isRateLimit(error)) {
-        console.warn(`[Rate limit] Model failed, trying next. Error: ${error?.message}`);
-        continue;
-      }
-      console.error('[Stream error]', error?.message);
-      break;
+      if (!ready || failure || abortSignal.aborted) throw failure ?? new Error('No answer');
+      return new Response(body, {headers:modelResponse.headers});
+    } catch (error) {
+      controller.abort();
+      if (req.signal.aborted) return new Response(null,{status:499});
+      if (!recordFailure(model.modelId, failure ?? error)) allLimited = false;
+    } finally {
+      clearTimeout(deadline);
     }
   }
-
-  return new Response(
-    JSON.stringify({ error: 'All models are rate limited. Please wait a moment and try again.' }),
-    { status: 429, headers: { 'Content-Type': 'application/json' } }
-  );
+  if (allLimited) {
+    const retry = Math.max(1, Math.ceil((Math.min(...models.map(m=>limitedUntil.get(m.modelId) ?? Date.now()))-Date.now())/1000));
+    return Response.json({error:'All chat providers are rate limited. Try again in '+retry+' seconds.'},
+      {status:429,headers:{'Retry-After':String(retry)}});
+  }
+  return Response.json({error:'Chat providers are temporarily unavailable. Please retry.'},{status:503});
 }

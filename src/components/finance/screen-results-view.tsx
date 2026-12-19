@@ -20,30 +20,30 @@ type Props = {
 const PAGE_SIZE_OPTIONS = [10, 25, 50];
 
 function formatPrice(value: number | null): string {
-  if (value == null || !Number.isFinite(value)) return '—';
+  if (value == null || !Number.isFinite(value)) return 'N/A';
   return value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 function formatPe(value: number | null): string {
-  if (value == null || !Number.isFinite(value)) return '—';
+  if (value == null || !Number.isFinite(value)) return 'N/A';
   return value.toFixed(2);
 }
 
 function formatMarketCap(value: number | null): string {
-  if (value == null || !Number.isFinite(value)) return '—';
+  if (value == null || !Number.isFinite(value)) return 'N/A';
   const billions = value / 1e9;
   if (billions >= 1) return billions.toFixed(2);
   return (value / 1e6).toFixed(0);
 }
 
 function formatPct(value: number | null): string {
-  if (value == null || !Number.isFinite(value)) return '—';
+  if (value == null || !Number.isFinite(value)) return 'N/A';
   const sign = value > 0 ? '+' : '';
   return `${sign}${value.toFixed(2)}%`;
 }
 
 function formatScore(value: number | null): string {
-  if (value == null || !Number.isFinite(value)) return '—';
+  if (value == null || !Number.isFinite(value)) return 'N/A';
   return value.toFixed(2);
 }
 
@@ -64,9 +64,9 @@ function cellValue(row: ScreenResultRow, col: ScreenColumnDef): string {
     case 'rsi':
       return formatScore(row.rsi);
     case 'signal':
-      return row.signal ?? '—';
+      return row.signal ?? 'N/A';
     default:
-      return '—';
+      return 'N/A';
   }
 }
 
@@ -359,7 +359,7 @@ function ScreenResultsContent({ screenId, kind = 'screen', backHref = '/finance/
                   </div>
 
                   <section className="screen-results-query">
-                    <h2 className="screen-results-query-title">Search Query</h2>
+                    <h2 className="screen-results-query-title">Search query</h2>
                     <p className="screen-results-query-help">You can customize the query below:</p>
                     <label className="finance-field">
                       <span>Query</span>

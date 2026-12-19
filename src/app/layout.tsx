@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { AuthKitProvider } from "@workos-inc/authkit-nextjs/components";
-import { GeistPixelSquare } from "geist/font/pixel";
 import { AppShell } from "@/components/app-shell";
 import "./globals.css";
 import "./markets.css";
@@ -18,7 +17,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Sweep — AI for Finance, Data & Real Estate",
+  title: "Sweep | AI for Finance, Data & Real Estate",
   description: "Ask anything about stocks, real estate, financial data, and more. Powered by AI.",
 };
 
@@ -34,7 +33,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`dark ${GeistPixelSquare.variable}`}>
+    <html lang="en" className="dark">
 
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased font-sans`}

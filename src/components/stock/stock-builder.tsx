@@ -58,14 +58,14 @@ export function StockBuilder({ onSession, onError }: Props) {
   const sectorStocks = getStocksBySector(sector);
 
   return (
-    <div className="finance-builder">
+    <div className="finance-builder sw-stock-start">
       <div className="finance-builder-icon">
         <LineChart className="h-8 w-8 text-[var(--v-fg-3)]" />
       </div>
-      <h1 className="text-xl font-semibold text-[var(--v-fg)]">Equity research terminal</h1>
+      <h1 className="text-xl font-semibold text-[var(--v-fg)]">Stocks</h1>
       <p className="mt-1 max-w-lg text-sm text-[var(--v-fg-3)]">
         Screen mega-cap equities with price action, valuation multiples, and peer-relative positioning.
-        Search any SEC filer or use the pre-loaded watchlist — then ask grounded questions in the analyst chat.
+        Find a company by name or ticker, or choose one from your watchlist.
       </p>
 
       <div className="finance-source-tabs">
@@ -206,7 +206,7 @@ export function StockBuilder({ onSession, onError }: Props) {
       </div>
 
       <p className="mt-4 text-[11px] text-[var(--v-fg-5)]">
-        Educational research only — not investment advice. Verify figures against official filings and market data.
+        Educational research only, not investment advice. Verify figures against official filings and market data.
       </p>
     </div>
   );

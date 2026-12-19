@@ -3,7 +3,7 @@
 import { useSweepTheme } from '@/hooks/use-sweep-theme';
 import Link from 'next/link';
 import { useState } from 'react';
-import { ArrowLeft, Menu, Moon, Sun } from 'lucide-react';
+import { ChevronLeft, Menu, Moon, Sun } from 'lucide-react';
 import { AuthButton } from '@/components/auth/auth-button';
 import { SweepMobileMenu } from '@/components/sweep-mobile-menu';
 import { SweepHeaderNav } from '@/components/sweep-header-nav';
@@ -32,7 +32,7 @@ export function WorkspacePageHeader({ theme, onToggleTheme, backHref = '/' }: Pr
               <Menu className="h-[1.125rem] w-[1.125rem]" strokeWidth={2} />
             </button>
             <Link href={backHref} className="grok-ghost-btn" aria-label="Back to home">
-              <ArrowLeft className="h-4 w-4" />
+              <ChevronLeft className="h-4 w-4" />
             </Link>
             <Link href="/" className="grok-header-home">
               <SweepLogo className="h-7 w-7" showWordmark={false} />
