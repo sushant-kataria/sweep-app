@@ -6,7 +6,6 @@ import { MapPin, Search, X } from 'lucide-react';
 import {
   Polygon, useMapEvents, CircleMarker,
   MapContainer,
-  Popup,
   TileLayer,
   Tooltip,
   useMap,
@@ -99,67 +98,53 @@ function FlyTo({
   bounds?: LatLngBoundsExpression;
 }) {
   const map = useMap();
-  const prev = useRef<string>('');
-
   useEffect(() => {
-    const key = JSON.stringify({ center, zoom, bounds });
-    if (key === prev.current) return;
-    prev.current = key;
-    if (bounds) {
-      map.fitBounds(bounds,{padding:[20,20],animate:false});
-    } else if (center) {
-      map.setView(center,zoom??10,{animate:false});
-    }
+    const el=map.getContainer();
+    const fit=()=>{
+      if(el.clientWidth<64 || el.clientHeight<64)return;
+      map.invalidateSize({animate:false});
+      if(bounds)map.fitBounds(bounds,{padding:[20,20],animate:false,maxZoom:13});
+      else if(center)map.setView(center,zoom??10,{animate:false});
+    };
+    fit();
+    const observer=new ResizeObserver(fit);
+    observer.observe(el);
+    return ()=>observer.disconnect();
   }, [bounds, center, map, zoom]);
 
   return null;
 }
 
-function ZipPopupContent({ zip }: { zip: MapZipPoint }) {
-  return (
-    <div className="re-map-popup">
-      <p className="re-map-popup-title">
-        {zip.city ? `${zip.city}, ${zip.stateCode}` : `ZIP ${zip.zip}`}
-      </p>
-      <p className="re-map-popup-sub">ZIP {zip.zip} · {zip.metro}</p>
-      <dl className="re-map-popup-grid">
-        <div><dt>Median price</dt><dd>{formatUsd(zip.medianSalePrice, true)}</dd></div>
-        <div><dt>Est. rent</dt><dd>{formatUsd(zip.estMonthlyRent)}/mo</dd></div>
-        <div><dt>Yield</dt><dd>{formatYield(zip.grossYield)}</dd></div>
-        <div><dt>Deal score</dt><dd>{zip.dealScore}</dd></div>
-        <div><dt>DOM</dt><dd>{formatDom(zip.medianDom)}</dd></div>
-        <div><dt>Price YoY</dt><dd>{formatPct(zip.priceYoy != null ? zip.priceYoy * 100 : null)}</dd></div>
-      </dl>
-      <div className="re-map-popup-actions">
-        <Link href={`/real-estate/zip/${zip.zip}`} className="finance-primary-btn re-map-popup-btn">
-          ZIP details
-        </Link>
-        <Link
-          href={`/real-estate/deal-analyzer?price=${zip.medianSalePrice ?? ''}&rent=${zip.estMonthlyRent ?? ''}`}
-          className="finance-secondary-btn re-map-popup-btn"
-        >
-          Analyze deal
-        </Link>
-      </div>
-    </div>
-  );
+function Score({value}:{value:number|null|undefined}){
+  return <b className="atlas-score" style={{backgroundImage:'conic-gradient(var(--sw-up) '+(value??0)*3.6+'deg,var(--sw-border) 0deg)'}}><span>{value??'N/A'}</span></b>
+}
+
+function ZipCard({zip:z,close}:{zip:MapZipPoint;close:()=>void}){
+  return <section className="atlas-card estate-focus" aria-live="polite">
+    <header><Score value={z.dealScore}/><div><strong>{z.city || z.metro}</strong><small>ZIP {z.zip} · Deal score {z.dealScore}</small></div>
+    <button aria-label="Close ZIP details" onClick={close}><X size={17}/></button></header>
+    <div className="atlas-stats"><div>Sale price<b>{formatUsd(z.medianSalePrice)}</b></div><div>Est. rent/mo<b>{formatUsd(z.estMonthlyRent)}</b></div><div>On market<b>{formatDom(z.medianDom)}</b></div></div>
+    <footer><Link href={'/real-estate/zip/'+z.zip}>ZIP details</Link><Link href={'/real-estate/deal-analyzer?price='+(z.medianSalePrice??'')+'&rent='+(z.estMonthlyRent??'')}>Analyze deal</Link></footer>
+  </section>
 }
 
 function MetroSidebar({
   metro,
   cityFilter,
   onClose,
-  onSelectZip,
+  onSelectZip,active,
 }: {
   metro: MapMetroPoint;
   cityFilter: string | null;
   onClose: () => void;
+  active?: string;
   onSelectZip: (zip: MapZipPoint) => void;
 }) {
+  const [sort,setSort]=useState("Score");
   const zips = useMemo(() => {
-    if (cityFilter) return getZipsForCity(metro, cityFilter);
-    return [...metro.zips].sort((a, b) => (b.dealScore ?? 0) - (a.dealScore ?? 0));
-  }, [cityFilter, metro]);
+    const list=cityFilter?getZipsForCity(metro,cityFilter):metro.zips;
+    return [...list].sort((a,b)=>sort==='Price'?(a.medianSalePrice??Infinity)-(b.medianSalePrice??Infinity):sort==='Days'?(a.medianDom??Infinity)-(b.medianDom??Infinity):(b.dealScore??0)-(a.dealScore??0));
+  }, [cityFilter, metro,sort]);
 
   return (
     <aside className="re-map-sidebar">
@@ -175,17 +160,13 @@ function MetroSidebar({
           <X className="h-4 w-4" />
         </button>
       </div>
+      <div className="atlas-sort">{['Score','Price','Days'].map(s=><button key={s} aria-pressed={s===sort} onClick={()=>setSort(s)}>{s}</button>)}</div>
       <ul className="re-map-sidebar-list">
         {zips.map((z) => (
           <li key={z.zip}>
-            <button type="button" className="re-map-sidebar-item" onClick={() => onSelectZip(z)}>
-              <span className="re-map-sidebar-item-main">
-                <strong>{z.city ?? z.zip}</strong>
-                <span className="re-map-sidebar-zip">{z.zip}</span>
-              </span>
-              <span className="re-map-sidebar-item-meta">
-                {formatUsd(z.medianSalePrice, true)} · score {z.dealScore}
-              </span>
+            <button type="button" className="re-map-sidebar-item atlas-row" aria-pressed={active===z.zip} onClick={() => onSelectZip(z)}>
+              <Score value={z.dealScore}/><span><strong>{z.city || z.zip}</strong><small>{z.zip} · {formatDom(z.medianDom)}</small></span>
+              <span><strong>{formatUsd(z.medianSalePrice,true)}</strong><small>Est. {formatUsd(z.estMonthlyRent)}/mo</small></span>
             </button>
           </li>
         ))}
@@ -373,9 +354,11 @@ export function RealEstateLeafletMap({
     [isEmbed,loadEmbedDrill],
   );
 
+  const canvas=useRef<HTMLDivElement>(null);
   const selectZip = useCallback((zip: MapZipPoint) => {
     setFocusedZip(zip);
-    setFlyTarget({ center: [zip.lat, zip.lng], zoom: 12 });
+    if(window.innerWidth<960)canvas.current?.scrollIntoView({block:'center'});
+    setFlyTarget({ center: [zip.lat, zip.lng], zoom: 10 });
   }, []);
 
   const clearSelection = useCallback(() => {
@@ -441,10 +424,10 @@ export function RealEstateLeafletMap({
         </div>
         <small className="estate-caption">{showMetroMarkers?(layer==='price'?'Average of ZIP median prices':'Highest ZIP score in each metro'):'Individual ZIP codes'} · Zoom in for streets</small>
         <div className="re-map-layout">
-        <div className="re-map-canvas-wrap">
+        <div ref={canvas} className="re-map-canvas-wrap">
           <MapContainer
             center={[39.5, -98.35]}
-            zoom={4} zoomSnap={0.1} zoomDelta={1}
+            zoom={4} minZoom={1} maxZoom={19} zoomSnap={0.1} zoomDelta={1}
             className="re-map-canvas"
             scrollWheelZoom={!isEmbed}
             zoomControl
@@ -459,12 +442,12 @@ export function RealEstateLeafletMap({
                 <CircleMarker
                   key={metro.slug}
                   center={[metro.lat, metro.lng]}
-                  radius={isEmbed ? 6 : 8}
+                  radius={isEmbed ? 6 : 7}
                   pathOptions={{
-                    color: theme === 'dark' ? '#ededed' : '#0a0a0a',
+                    color: '#fff',
                     fillColor: color(metro.medianSalePrice,metro.dealScoreTop),
-                    fillOpacity: 0.85,
-                    weight: isEmbed ? 1.5 : 2,
+                    fillOpacity: 1,
+                    weight: 1.7,
                   }}
                   eventHandlers={{ click: () => selectMetro(metro) }}
                 >
@@ -473,35 +456,7 @@ export function RealEstateLeafletMap({
                       <span className="re-map-tooltip">{metro.name}</span>
                     </Tooltip>
                   )}
-                  <Popup closeButton className="re-map-leaflet-popup">
-                    <div className="re-map-popup re-map-popup--compact">
-                      <p className="re-map-popup-title">{metro.name}</p>
-                      <p className="re-map-popup-sub">
-                        {metro.zipCount} ZIPs · Median {formatUsd(metro.medianSalePrice, true)} · Yield{' '}
-                        {formatYield(metro.medianYield)}
-                      </p>
-                      {isEmbed ? (
-                        <div className="re-map-popup-actions">
-                          <Link
-                            href={`/real-estate/map?metro=${encodeURIComponent(metro.slug)}`}
-                            className="finance-primary-btn re-map-popup-btn"
-                          >
-                            Open full map
-                          </Link>
-                          <Link
-                            href={`/real-estate/markets/${metro.slug}`}
-                            className="finance-secondary-btn re-map-popup-btn"
-                          >
-                            Metro table
-                          </Link>
-                        </div>
-                      ) : (
-                        <button type="button" className="finance-primary-btn re-map-popup-btn" onClick={() => selectMetro(metro)}>
-                          View ZIPs on map
-                        </button>
-                      )}
-                    </div>
-                  </Popup>
+                  
                 </CircleMarker>
               ))}
 
@@ -522,21 +477,21 @@ export function RealEstateLeafletMap({
               <CircleMarker
                 key={zip.zip}
                 center={[zip.lat, zip.lng]}
-                radius={focusedZip?.zip === zip.zip ? 9 : 6}
+                radius={focusedZip?.zip === zip.zip ? 11 : 6}
                 pathOptions={{
-                  color: focusedZip?.zip === zip.zip ? (theme === 'dark' ? '#fff' : '#000') : color(zip.medianSalePrice,zip.dealScore),
+                  color: '#fff',
                   fillColor: color(zip.medianSalePrice,zip.dealScore),
                   fillOpacity: 0.9,
                   weight: focusedZip?.zip === zip.zip ? 3 : 1.5,
                 }}
                 eventHandlers={{ click: () => selectZip(zip) }}
               >
-                <Popup closeButton>
-                  <ZipPopupContent zip={zip} />
-                </Popup>
+                
               </CircleMarker>
             ))}
           </MapContainer>
+          {focusedZip && <ZipCard zip={focusedZip} close={()=>setFocusedZip(null)}/>}
+          {!focusedZip && (selectedMetro||embedDrill) && <button className="atlas-reset" onClick={clearSelection}>All metros</button>}
 
 
         </div>
@@ -546,11 +501,10 @@ export function RealEstateLeafletMap({
             metro={selectedMetro}
             cityFilter={cityFilter}
             onClose={clearSelection}
-            onSelectZip={selectZip}
+            active={focusedZip?.zip} onSelectZip={selectZip}
           />
         )}
       </div>
-    {focusedZip && <div className="estate-focus"><strong>{focusedZip.city} · {focusedZip.zip}</strong><span>{formatUsd(focusedZip.medianSalePrice)} · Score {focusedZip.dealScore}</span><Link href={'/real-estate/zip/'+focusedZip.zip}>ZIP details</Link><Link href={'/real-estate/deal-analyzer?price='+(focusedZip.medianSalePrice??'')+'&rent='+(focusedZip.estMonthlyRent??'')}>Analyze deal</Link></div>}
       {isEmbed&&embedDrill&&<Link className="estate-back" href={'/real-estate/map?metro='+embedDrill.entry.metroSlug}>{embedDrill.loading?'Loading ZIP codes…':'Explore '+embedDrill.entry.label+' on the full map'}</Link>}
     </div>
   );
