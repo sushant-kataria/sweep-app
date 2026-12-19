@@ -1,8 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
-import { ChevronRight, Search, Zap } from 'lucide-react';
+import { useMemo, useState, useEffect } from 'react';
+import { Bookmark, Search, Activity, Layers } from 'lucide-react';
+import { StockLogo } from '@/components/stock/stock-logo';
+import { MarketSpotlight } from './market-spotlight';
 import { CompanySearch } from '@/components/finance/company-search';
 import type { CompanySearchResult } from '@/lib/company-types';
 import {
@@ -22,47 +24,24 @@ type Props = {
   onSelectCompany?: (company: CompanySearchResult) => void;
 };
 
-function ScreenLinkCard({ screen }: { screen: FinanceScreen }) {
-  return (
-    <Link href={`/finance/screens/${screen.id}`} className="finance-explore-card finance-explore-card-link">
-      <div className="finance-explore-card-head finance-explore-card-head--link">
-        <div>
-          <div className="finance-explore-card-title-row">
-            <h3 className="finance-explore-card-title">{screen.title}</h3>
-            {screen.mode === 'curated' ? <span className="sw-badge">Curated</span> : (
-              <span className="finance-explore-live-badge" title="Live formula scan">
-                <Zap className="h-3 w-3" aria-hidden />
-                Live
-              </span>
-            )}
-          </div>
-          <p className="finance-explore-card-desc">{screen.description}</p>
-          {screen.formula && (
-            <p className="finance-explore-formula">
-              <span className="finance-explore-formula-label">Formula</span> {screen.formula}
-            </p>
-          )}
-        </div>
-        <span className="finance-explore-card-count">{screen.tickers.length} tracked</span>
-        <ChevronRight className="finance-explore-card-chevron" aria-hidden />
-      </div>
-    </Link>
-  );
+function CompanyMarks({symbols}:{symbols:string[]}){
+ return <div className="sc-logos">{symbols.slice(0,4).map(t=><StockLogo key={t} ticker={t} size="lg"/>)}<span>{symbols.length} tracked</span></div>
 }
 
-function SectorLinkCard({ sector }: { sector: FinanceSector }) {
-  return (
-    <Link href={`/finance/sectors/${sector.id}`} className="finance-explore-sector finance-explore-card-link">
-      <div className="finance-explore-sector-head finance-explore-card-head--link">
-        <div>
-          <h3 className="finance-explore-sector-title">{sector.label}</h3>
-          <p className="finance-explore-sector-desc">{sector.description}</p>
-        </div>
-        <span className="finance-explore-card-count">{sector.tickers.length}</span>
-        <ChevronRight className="finance-explore-card-chevron" aria-hidden />
-      </div>
-    </Link>
-  );
+function ScreenLinkCard({screen,saved,toggle}:{screen:FinanceScreen;saved:boolean;toggle:()=>void}){
+ return <article className="sc-card" data-mode={screen.mode}>
+   <div className="sc-top"><span>{screen.mode==='live'?<><Activity size={16}/>Live scan</>:<><Layers size={16}/>Curated</>}</span>
+     <button aria-pressed={saved} aria-label={(saved?'Unsave ':'Save ')+screen.title} onClick={toggle}><Bookmark size={19} fill={saved?'currentColor':'none'}/></button>
+   </div>
+   <Link href={'/finance/screens/'+screen.id}><h3>{screen.title}</h3><p>{screen.description}</p>
+   <CompanyMarks symbols={screen.tickers}/></Link>
+   {screen.formula&&<details><summary>Screen formula</summary><p>{screen.formula}</p></details>}
+ </article>
+}
+
+function SectorLinkCard({sector}:{sector:FinanceSector}){
+ return <article className="sc-card"><Link href={'/finance/sectors/'+sector.id}><h3>{sector.label}</h3>
+  <p>{sector.description}</p><CompanyMarks symbols={sector.tickers}/></Link></article>
 }
 
 export function FinanceExplore({ onSelectTicker, onSelectCompany }: Props) {
@@ -80,13 +59,21 @@ export function FinanceExplore({ onSelectTicker, onSelectCompany }: Props) {
 
   const [view,setView]=useState('Strategies');
   const [category,setCategory]=useState('all');
+  const [saved,setSaved]=useState<string[]>([]);
+  const [filter,choose]=useState('All');
+  useEffect(()=>{try{const a=JSON.parse(localStorage.getItem('sweep.screens')||'[]');if(Array.isArray(a))setSaved(a)}catch{}},[]);
+  function toggle(id:string){
+    const next=saved.includes(id)?saved.filter(v=>v!==id):[...saved,id];
+    setSaved(next);try{localStorage.setItem('sweep.screens',JSON.stringify(next))}catch{}
+  }
   const sections=FINANCE_SCREEN_CATEGORIES.filter(c=>category==='all'||category===c.id)
-    .map(c=>({...c,items:filteredScreens.filter(screen=>screen.category===c.id)})).filter(c=>c.items.length);
+    .map(c=>({...c,items:filteredScreens.filter(screen=>screen.category===c.id && (filter==="All" || (filter==="Saved"?saved.includes(screen.id):screen.mode===filter.toLowerCase())))})).filter(c=>c.items.length);
   const count=view==='Sectors'?filteredSectors.length:sections.reduce((n,c)=>n+c.items.length,0);
   return (
-    <div className="sw-space">
+    <div className="sw-space screens-hub">
       <h1>Stock screens</h1>
-      <p className="sw-sub">Explore investment strategies, browse sectors or find a company.</p>
+      <p className="sw-sub">Compare stocks, save strategies and explore sectors.</p>
+      {view==='Strategies'&&!screenQuery&&category==='all'&&filter==='All'&&<MarketSpotlight/>}
       <div className="sw-segments" role="group" aria-label="Browse by">
         {['Strategies','Sectors','Company'].map(v=><button type="button" key={v} aria-pressed={view===v}
           onClick={()=>{setView(v);setScreenQuery('');setCategory('all')}}>{v}</button>)}
@@ -102,12 +89,13 @@ export function FinanceExplore({ onSelectTicker, onSelectCompany }: Props) {
             <option value="all">All groups</option>{FINANCE_SCREEN_CATEGORIES.map(c=><option key={c.id} value={c.id}>{c.label}</option>)}
           </select>}
         </div>
+        {view==='Strategies'&&<div className="sc-filter">{['All','Live','Curated','Saved'].map(v=><button key={v} aria-pressed={filter===v} onClick={()=>choose(v)}>{v}{v==='Saved'?' · '+saved.length:''}</button>)}</div>}
         {!publicPreview&&view==='Strategies'&&<p className="sw-sub">Preview up to {FREE_SAMPLE_ROWS} rows free. Curated lists are starting points for research.</p>}
-        {!count&&<div className="sw-empty">No matches. <button onClick={()=>{setCategory('all');setScreenQuery('')}}>Clear filters</button></div>}
-        {view==='Sectors'?<><h2>Industries <small>{count}</small></h2><div className="sw-list">
+        {!count&&<div className="sw-empty">{filter==="Saved"&&!saved.length&&view==="Strategies"?"Bookmark a strategy to save it here.":"No matches."} <button onClick={()=>{choose("All");setCategory('all');setScreenQuery('')}}>Clear filters</button></div>}
+        {view==='Sectors'?<><h2>Industries <small>{count}</small></h2><div className="sc-grid">
           {filteredSectors.map(sector=><SectorLinkCard key={sector.id} sector={sector}/>)}</div></>
           :sections.map(c=><section key={c.id}><h2>{c.label} <small>{c.items.length}</small></h2>
-            <div className="sw-list">{c.items.map(screen=><ScreenLinkCard key={screen.id} screen={screen}/>)}</div></section>)}
+            <div className="sc-grid">{c.items.map(screen=><ScreenLinkCard key={screen.id} screen={screen} saved={saved.includes(screen.id)} toggle={()=>toggle(screen.id)}/>)}</div></section>)}
       </>}
       {!publicPreview && <details className="sw-guide"><summary>What’s included for free?</summary><FreeTierExplainer /></details>}
     </div>

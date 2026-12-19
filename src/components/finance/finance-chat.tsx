@@ -2,7 +2,7 @@
 
 import { useChat } from '@ai-sdk/react';
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUp } from 'lucide-react';
+import { Send, AudioLines } from 'lucide-react';
 import { ChatAuthGate } from '@/components/auth/chat-auth-gate';
 import type { FinanceReportContext } from '@/lib/finance-types';
 
@@ -41,9 +41,9 @@ export function FinanceChat({ context }: { context: FinanceReportContext }) {
     <ChatAuthGate product="finance">
     <div className="finance-chat">
       <div className="finance-chat-header">
-        <h2 className="finance-chat-title">Ask about this report</h2>
+        <h2 className="finance-chat-title"><AudioLines size={20}/>Ask Sweep AI</h2>
         <p className="finance-chat-subtitle">
-          Answers use only {context.report.companyName} ({context.report.ticker}) — {context.report.period}
+          Answers use only {context.report.companyName} ({context.report.ticker}) · {context.report.period}
         </p>
       </div>
 
@@ -87,7 +87,7 @@ export function FinanceChat({ context }: { context: FinanceReportContext }) {
         {error && (
           <p className="text-sm text-red-500">
             {(error.message ?? '').toLowerCase().includes('rate limit')
-              ? 'Rate limit reached — wait a moment and try again.'
+              ? 'Free chat capacity reached. Please try again later.'
               : 'Could not get an answer. Please try again.'}
           </p>
         )}
@@ -107,7 +107,7 @@ export function FinanceChat({ context }: { context: FinanceReportContext }) {
           />
           <div className="grok-composer-toolbar">
             <button type="submit" disabled={!input.trim() || isLoading} className="grok-send-btn" aria-label="Send">
-              <ArrowUp className="h-4 w-4" strokeWidth={2.5} />
+              <Send className="h-4 w-4" strokeWidth={2.5} />
             </button>
           </div>
         </div>

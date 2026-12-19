@@ -236,7 +236,7 @@ function StockPageContent() {
                           disabled={loading}
                           placeholder="Search another company…"
                         />
-                        <button type="button" aria-expanded={showAI} onClick={() => setShowAI(!showAI)} className="finance-secondary-btn">{showAI ? 'Hide AI' : 'Ask Sweep AI'}</button>
+                        <button type="button" aria-expanded={showAI} onClick={() => setShowAI(!showAI)} className="finance-secondary-btn rn-ask"><Sparkles size={16}/>{showAI ? 'Hide AI' : 'Ask Sweep AI'}</button>
                         <button type="button" onClick={resetView} className="finance-secondary-btn">
                           Change stock
                         </button>
@@ -323,7 +323,10 @@ function StockPageContent() {
 
                     <section id="analysis" className="stock-financial-section">
                       <h2 className="stock-section-title">Research note</h2>
-                      <StockAnalysisPanel analysis={session.analysis} />
+                      <StockAnalysisPanel key={session.ticker} analysis={session.analysis} onAsk={()=>{
+                        setShowAI(true);
+                        requestAnimationFrame(()=>document.querySelector<HTMLElement>('.stock-app .finance-chat-composer .grok-composer-input')?.focus());
+                      }} />
                     </section>
                   </div>
                 </>

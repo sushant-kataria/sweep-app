@@ -2,7 +2,7 @@
 
 import { useChat } from '@ai-sdk/react';
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUp } from 'lucide-react';
+import { Send, AudioLines } from 'lucide-react';
 import type { RealEstateReportContext } from '@/lib/real-estate-types';
 
 const MARKET_SUGGESTIONS = [
@@ -45,13 +45,13 @@ export function RealEstateChat({ context }: { context: RealEstateReportContext }
 
   const subtitle =
     context.mode === 'portfolio'
-      ? 'Portfolio demo — multi-market rental assets'
-      : `${context.market.name} — ${context.market.metro}`;
+      ? 'Portfolio demo · multi-market rental assets'
+      : `${context.market.name} · ${context.market.metro}`;
 
   return (
     <div className="finance-chat">
       <div className="finance-chat-header">
-        <h2 className="finance-chat-title">Ask about this market</h2>
+        <h2 className="finance-chat-title"><AudioLines size={20}/>Ask Sweep AI</h2>
         <p className="finance-chat-subtitle">{subtitle}</p>
       </div>
 
@@ -95,7 +95,7 @@ export function RealEstateChat({ context }: { context: RealEstateReportContext }
         {error && (
           <p className="text-sm text-red-500">
             {(error.message ?? '').toLowerCase().includes('rate limit')
-              ? 'Rate limit reached — wait a moment and try again.'
+              ? 'Free chat capacity reached. Please try again later.'
               : 'Could not get an answer. Please try again.'}
           </p>
         )}
@@ -112,7 +112,7 @@ export function RealEstateChat({ context }: { context: RealEstateReportContext }
             disabled={isLoading}
           />
           <button type="submit" disabled={!input.trim() || isLoading} className="grok-composer-send" aria-label="Send">
-            <ArrowUp className="h-4 w-4" />
+            <Send className="h-4 w-4" />
           </button>
         </div>
       </form>

@@ -265,7 +265,7 @@ function ScreenResultsContent({ screenId, kind = 'screen', backHref = '/finance/
                           <td>{serial}</td>
                           <td>
                             <Link href={`/stock?ticker=${encodeURIComponent(row.ticker)}`} className="screen-results-name-link">
-                              <StockLogo ticker={row.ticker} companyName={row.companyName} size="sm" />
+                              <StockLogo ticker={row.ticker} companyName={row.companyName} size="lg" />
                               <span>
                                 <strong>{row.companyName}</strong>
                                 <span className="screen-results-ticker">{row.ticker}</span>

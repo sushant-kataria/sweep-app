@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useChat } from '@ai-sdk/react';
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { ArrowUp, BarChart2, X, Search, MessageSquare, Code2, Copy, Check, Sun, Moon, Mic, MicOff, FileDown, Menu, Pencil, RotateCcw, Square } from 'lucide-react';
+import { AudioLines, Layers, BookOpen, ArrowUp, BarChart2, X, Search, MessageSquare, Code2, Copy, Check, Sun, Moon, Mic, MicOff, FileDown, Menu, Pencil, RotateCcw, Square } from 'lucide-react';
 
 import { BarChartPro } from '@/components/dashboard/bar-chart-pro';
 import { LineChartPro } from '@/components/dashboard/line-chart-pro';
@@ -787,7 +787,7 @@ function Chat({
             <HomeLanding key={workspace} view={workspace} conversations={convs} onSelect={openThread}/>
           ) : !inThread ? (
             <div className="sw-home sw-ask">
-              <small>Sweep AI · Pro</small><h1>What are you researching?</h1>
+              <div className="ask-brand"><AudioLines size={22}/>Sweep AI</div><h1>What are you researching?</h1>
               <ProGate feature="Sweep AI">
                 <ChatComposer
                   input={input}
@@ -800,8 +800,12 @@ function Chat({
                   onStop={handleStop}
                   inputRef={chatInputRef}
                 />
-                <div className="sw-prompts">{['How do I read a balance sheet?','Compare gross and operating margins','What makes an ETF different from a stock?'].map(q=><button key={q} onClick={()=>{setInput(q);chatInputRef.current?.focus()}}>{q}</button>)}</div>
-                <p className="sw-note">Use the microphone for dictation where supported. Verify financial figures against the original source.</p>
+                <div className="sw-prompts">{[
+                  {label:'Read a report',Icon:BookOpen,q:'How do I read a balance sheet?'},
+                  {label:'Compare metrics',Icon:BarChart2,q:'Compare gross and operating margins.'},
+                  {label:'Explore funds',Icon:Layers,q:'What makes an ETF different from a stock?'}
+                ].map(({label,Icon,q})=><button key={q} onClick={()=>{setInput(q);chatInputRef.current?.focus()}}><Icon size={21}/><strong>{label}</strong><span>{q}</span></button>)}</div>
+                <p className="sw-note">Free models have usage limits. Check financial figures against the original source.</p>
               </ProGate>
             </div>
           ) : (
@@ -957,9 +961,9 @@ function Chat({
                       const err = (error.message ?? '').toLowerCase();
                       if (err.includes('429') || err.includes('rate limit')) {
                         const wait = err.match(/in (\d+) seconds/);
-                        return wait ? 'Chat is busy. Try again in '+wait[1]+' seconds.' : 'Chat is busy. Please try again shortly.';
+                        return wait ? 'Free chat capacity reached. Try again in '+wait[1]+' seconds.' : 'Chat is busy. Please try again shortly.';
                       }
-                      return 'Chat is temporarily unavailable. Please try again.';
+                      return 'Free chat is temporarily unavailable. Please try again later.';
                     })()}
                   </p>
                   <button onClick={() => void regenerate({body:{mode}})} className="mt-2 text-xs text-[var(--v-fg-3)] hover:text-[var(--v-fg)] underline underline-offset-2 transition-colors">Try again</button>
