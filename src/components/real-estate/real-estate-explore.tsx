@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
-import { Calculator, ChevronRight, Search, MapPinned, Check, Plus } from 'lucide-react';
+import { ArrowLeft, Calculator, ChevronRight, Search, MapPinned, Check, Plus } from 'lucide-react';
 import { formatDom, formatPct, formatUsd, formatYield } from '@/lib/real-estate-market/format';
 import { searchRealEstateScreens } from '@/lib/real-estate-market/screens';
 import { publicPreview } from '@/lib/public-preview';
@@ -171,13 +171,17 @@ export function MetroDetailView({ metro }: { metro: MetroSummary }) {
 
 export function ZipDetailView({ zip }: { zip: import('@/lib/real-estate-market/types').ZipMarketRow }) {
   return (
-    <div className="finance-explore estate-detail">
+    <div className="finance-explore estate-detail zip-detail">
+      <Link href={`/real-estate/markets/${zip.metroSlug}`} className="zip-back">
+        <ArrowLeft size={18} aria-hidden="true" />
+        Back to {zip.metro}
+      </Link>
       <div className="finance-explore-hero">
         <h1 className="text-xl font-semibold text-[var(--v-fg)]">
           {zip.city ? `${zip.city}, ${zip.stateCode}` : `ZIP ${zip.zip}`}
         </h1>
         <p className="mt-1 text-sm text-[var(--v-fg-3)]">
-          ZIP {zip.zip} · {zip.metro} · Period ending {zip.periodEnd}. Monthly rent assumes 0.7% of price.
+          ZIP {zip.zip} · {zip.metro} · Period ending {zip.periodEnd}
         </p>
       </div>
 
@@ -197,18 +201,14 @@ export function ZipDetailView({ zip }: { zip: import('@/lib/real-estate-market/t
         ))}
       </div>
 
-      <div className="mt-4 flex flex-wrap gap-2">
-        <Link href={`/real-estate/markets/${zip.metroSlug}`} className="finance-secondary-btn text-sm">
-          Back to {zip.metro}
-        </Link>
-        <Link
-          href={`/real-estate/deal-analyzer?price=${zip.medianSalePrice ?? ''}&rent=${zip.estMonthlyRent ?? ''}`}
-          className="finance-primary-btn text-sm"
-        >
-          Analyze this ZIP
-        </Link>
-      </div>
+      <p className="zip-note">Estimated monthly rent assumes 0.7% of the median sale price.</p>
+      <Link
+        href={`/real-estate/deal-analyzer?price=${zip.medianSalePrice ?? ''}&rent=${zip.estMonthlyRent ?? ''}`}
+        className="zip-analyze"
+      >
+        <Calculator size={19} aria-hidden="true" />
+        Analyze this ZIP
+      </Link>
     </div>
   );
 }
-

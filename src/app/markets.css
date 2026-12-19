@@ -825,3 +825,46 @@ body .finance-shell .estate-hub{max-width:1190px}
 .re-map-shell .atlas-place:before{display:none}
 .re-map-shell .leaflet-overlay-pane path.leaflet-interactive{filter:drop-shadow(0 2px 2px #00223144)}
 .re-map-shell path.leaflet-interactive:hover{stroke-width:3}
+
+.zip-detail .zip-back,
+.zip-detail .zip-analyze {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  text-decoration: none;
+  line-height: 1.35;
+}
+.zip-detail .zip-back {
+  min-height: 44px;
+  color: var(--sw-dim);
+  font-size: 14px;
+}
+.zip-detail .zip-back:hover { color: var(--sw-ink); }
+.zip-detail .zip-back svg { flex-shrink: 0; }
+.zip-detail .zip-note {
+  margin: 12px 0 20px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--sw-dim);
+}
+.zip-detail .zip-analyze {
+  box-sizing: border-box;
+  justify-content: center;
+  min-height: 52px;
+  padding: 12px 24px;
+  background: var(--sw-ink);
+  color: var(--sw-bg);
+  border-radius: 999px;
+  font-size: 16px;
+}
+.zip-detail .zip-analyze:hover { opacity: .9; }
+.zip-detail :is(.zip-back,.zip-analyze):focus-visible {
+  outline: 2px solid var(--sw-up);
+  outline-offset: 3px;
+}
+@media (max-width: 640px) {
+  .zip-detail .zip-analyze { width: 100%; }
+  .zip-detail .sw-stats > div { padding: clamp(12px, 4vw, 18px); }
+  .zip-detail .sw-stats p:last-child { font-size: clamp(19px, 5.8vw, 24px); }
+}
