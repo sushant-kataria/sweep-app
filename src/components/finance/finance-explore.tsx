@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
-import { ChevronRight, Search, TrendingUp, Zap } from 'lucide-react';
+import { ChevronRight, Search, Zap } from 'lucide-react';
 import { CompanySearch } from '@/components/finance/company-search';
 import type { CompanySearchResult } from '@/lib/company-types';
 import {
@@ -28,7 +28,7 @@ function ScreenLinkCard({ screen }: { screen: FinanceScreen }) {
         <div>
           <div className="finance-explore-card-title-row">
             <h3 className="finance-explore-card-title">{screen.title}</h3>
-            {screen.mode === 'live' && (
+            {screen.mode === 'curated' ? <span className="sw-badge">Curated</span> : (
               <span className="finance-explore-live-badge" title="Live formula scan">
                 <Zap className="h-3 w-3" aria-hidden />
                 Live
@@ -42,7 +42,7 @@ function ScreenLinkCard({ screen }: { screen: FinanceScreen }) {
             </p>
           )}
         </div>
-        <span className="finance-explore-card-count">{screen.tickers.length} stocks</span>
+        <span className="finance-explore-card-count">{screen.tickers.length} tracked</span>
         <ChevronRight className="finance-explore-card-chevron" aria-hidden />
       </div>
     </Link>
@@ -77,80 +77,39 @@ export function FinanceExplore({ onSelectTicker, onSelectCompany }: Props) {
     onSelectTicker(company.ticker);
   };
 
+  const [view,setView]=useState('Strategies');
+  const [category,setCategory]=useState('all');
+  const sections=FINANCE_SCREEN_CATEGORIES.filter(c=>category==='all'||category===c.id)
+    .map(c=>({...c,items:filteredScreens.filter(screen=>screen.category===c.id)})).filter(c=>c.items.length);
+  const count=view==='Sectors'?filteredSectors.length:sections.reduce((n,c)=>n+c.items.length,0);
   return (
-    <div className="finance-explore">
-      <div className="finance-explore-hero">
-        <div className="finance-explore-hero-icon">
-          <TrendingUp className="h-8 w-8 text-[var(--v-fg-3)]" />
-        </div>
-        <h1 className="text-xl font-semibold text-[var(--v-fg)]">Stock screens</h1>
-        <p className="mt-1 max-w-2xl text-sm text-[var(--v-fg-3)]">
-          Choose a sector or investment strategy. Preview {FREE_SAMPLE_ROWS} rows free. Pro adds full results and exports.
-        </p>
+    <div className="sw-space">
+      <h1>Screens</h1>
+      <p className="sw-sub">Find stocks by strategy, industry or company.</p>
+      <div className="sw-segments" role="group" aria-label="Browse by">
+        {['Strategies','Sectors','Company'].map(v=><button type="button" key={v} aria-pressed={view===v}
+          onClick={()=>{setView(v);setScreenQuery('');setCategory('all')}}>{v}</button>)}
       </div>
-
+      {view==='Company'?<div className="sw-company">
+        <CompanySearch compact value={selectedCompany} onChange={setSelectedCompany} onSelect={handleCompanyPick} placeholder="Company or ticker"/>
+        <p className="sw-sub">Select a result to open the company.</p>
+      </div>:<>
+        <div className="sw-tools">
+          <label className="sw-find"><Search size={18}/><input type="search" value={screenQuery}
+            aria-label={'Filter '+view} placeholder={view==='Sectors'?'Find sectors':'Find screens'} onChange={e=>setScreenQuery(e.target.value)}/></label>
+          {view==='Strategies'&&<select className="sw-filter" value={category} aria-label="Category" onChange={e=>setCategory(e.target.value)}>
+            <option value="all">All groups</option>{FINANCE_SCREEN_CATEGORIES.map(c=><option key={c.id} value={c.id}>{c.label}</option>)}
+          </select>}
+        </div>
+        {view==='Strategies'&&<p className="sw-sub">Preview up to {FREE_SAMPLE_ROWS} rows free. Curated lists are starting points for research.</p>}
+        {!count&&<div className="sw-empty">No matches. <button onClick={()=>{setCategory('all');setScreenQuery('')}}>Clear filters</button></div>}
+        {view==='Sectors'?<><h2>Industries <small>{count}</small></h2><div className="sw-list">
+          {filteredSectors.map(sector=><SectorLinkCard key={sector.id} sector={sector}/>)}</div></>
+          :sections.map(c=><section key={c.id}><h2>{c.label} <small>{c.items.length}</small></h2>
+            <div className="sw-list">{c.items.map(screen=><ScreenLinkCard key={screen.id} screen={screen}/>)}</div></section>)}
+      </>}
       <details className="sw-guide"><summary>What’s included for free?</summary><FreeTierExplainer /></details>
-
-      <div className="finance-explore-search-block">
-        <label className="finance-field">
-          <span>Search company</span>
-          <CompanySearch
-            compact value={selectedCompany}
-            onChange={setSelectedCompany}
-            onSelect={handleCompanyPick}
-            placeholder="Company or ticker"
-          />
-        </label>
-        <label className="finance-field">
-          <span>Filter screens & sectors</span>
-          <div className="finance-explore-filter-wrap">
-            <Search className="finance-explore-filter-icon" aria-hidden />
-            <input
-              type="search"
-              value={screenQuery}
-              onChange={(e) => setScreenQuery(e.target.value)}
-              placeholder="Filter by screen name, formula, or ticker…"
-              className="finance-input"
-            />
-          </div>
-        </label>
-      </div>
-
-      <section className="finance-explore-section">
-        <div className="finance-explore-section-head">
-          <h2 className="finance-explore-section-title">Sectors</h2>
-        </div>
-        <div className="finance-explore-sector-grid">
-          {filteredSectors.map((sector) => (
-            <SectorLinkCard key={sector.id} sector={sector} />
-          ))}
-        </div>
-      </section>
-
-      {FINANCE_SCREEN_CATEGORIES.map((cat) => {
-        const screens = filteredScreens.filter((s) => s.category === cat.id);
-        if (screens.length === 0) return null;
-        return (
-          <section key={cat.id} className="finance-explore-section">
-            <h2 className="finance-explore-section-title">{cat.label}</h2>
-            {cat.subtitle && <p className="finance-explore-section-subtitle">{cat.subtitle}</p>}
-            <div className="finance-explore-screen-list">
-              {screens.map((screen) => (
-                <ScreenLinkCard key={screen.id} screen={screen} />
-              ))}
-            </div>
-          </section>
-        );
-      })}
-
-      <p className="finance-explore-footnote text-[11px] text-[var(--v-fg-5)]">
-        Free tier: {FREE_SAMPLE_ROWS} sample rows per screen. Pro unlocks every match, pagination, query editor &amp; export.
-        Full XBRL fundamentals on{' '}
-        <Link href="/stock" className="underline-offset-2 hover:underline">
-          Stock terminal
-        </Link>
-        .
-      </p>
     </div>
   );
 }
+

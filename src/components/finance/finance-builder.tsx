@@ -10,7 +10,7 @@ import type { CompanySearchResult } from '@/lib/company-types';
 import { getDefaultPeriod, getPeriodsForTicker, hasPreloadedReport } from '@/lib/finance-data';
 import { buildPreloadedFinanceSession } from '@/lib/finance-session';
 import { extractUploadedFile } from '@/lib/finance-upload-client';
-import type { FinanceSession, ReportType } from '@/lib/finance-types';
+import type { FinanceSession } from '@/lib/finance-types';
 
 const DEFAULT_COMPANY: CompanySearchResult = {
   cik: '0000320193',
@@ -34,7 +34,6 @@ export function FinanceBuilder({ onSession, onError }: Props) {
   const [selectedCompany, setSelectedCompany] = useState<CompanySearchResult | null>(DEFAULT_COMPANY);
   const ticker = selectedCompany?.ticker ?? '';
   const [period, setPeriod] = useState(() => getDefaultPeriod('AAPL'));
-  const [reportType, setReportType] = useState<ReportType>('balance_sheet');
   const [url, setUrl] = useState('');
   const [fileName, setFileName] = useState('');
   const [loading, setLoading] = useState(false);
@@ -120,10 +119,6 @@ const SEC_STEPS = ['Looking up SEC filer', 'Fetching XBRL from EDGAR', 'Building
   const handleDemo = async () => {
     if (!selectedCompany) {
       onError('Search and select an SEC-listed company first.');
-      return;
-    }
-    if (reportType !== 'balance_sheet') {
-      onError('Only balance sheet reports are available in this release.');
       return;
     }
     onError('');
@@ -242,27 +237,18 @@ const SEC_STEPS = ['Looking up SEC filer', 'Fetching XBRL from EDGAR', 'Building
 
   return (
     <div className="finance-builder">
-      <div className="finance-builder-icon">
-        <FileSpreadsheet className="h-8 w-8 text-[var(--v-fg-3)]" />
-      </div>
-      <h1 className="text-xl font-semibold text-[var(--v-fg)]">Institutional-grade financial analysis</h1>
-      <p className="mt-1 max-w-lg text-sm text-[var(--v-fg-3)]">
-        Import any annual statement via link, PDF upload, or spreadsheet. Sweep extracts the balance sheet, computes
-        ratios, and produces analyst-quality commentary.
-      </p>
-
       <div className="finance-source-tabs">
         {(
           [
-            { id: 'demo' as const, label: 'SEC companies', icon: FileSpreadsheet },
-            { id: 'url' as const, label: 'Annual report link', icon: Link2 },
-            { id: 'upload' as const, label: 'Upload file', icon: Upload },
+            { id: 'demo' as const, label: 'Company', icon: FileSpreadsheet },
+            { id: 'url' as const, label: 'Link', icon: Link2 },
+            { id: 'upload' as const, label: 'Upload', icon: Upload },
           ] as const
         ).map(({ id, label, icon: Icon }) => (
           <button
             key={id}
             type="button"
-            onClick={() => setTab(id)}
+            aria-pressed={tab===id} disabled={loading} onClick={() => {setTab(id);onError('')}}
             className={`finance-source-tab ${tab === id ? 'finance-source-tab--active' : ''}`}
           >
             <Icon className="h-3.5 w-3.5" />
@@ -274,6 +260,10 @@ const SEC_STEPS = ['Looking up SEC filer', 'Fetching XBRL from EDGAR', 'Building
       <div className="finance-builder-form">
         {tab === 'demo' && (
           <>
+            <div className="sw-presets">
+              {[DEFAULT_COMPANY,{name:'Microsoft Corp',ticker:'MSFT',cik:'0000789019'},{name:'NVIDIA Corp',ticker:'NVDA',cik:'0001045810'}].map(company=>
+                <button type="button" disabled={loading} key={company.ticker} aria-pressed={company.ticker===ticker} onClick={()=>handleCompanyChange({...company})}>{company.ticker}</button>)}
+            </div>
             <CompanySearch value={selectedCompany} onChange={handleCompanyChange} disabled={loading} />
             {selectedCompany && (
               <p className="text-[11px] text-[var(--v-fg-4)]">
@@ -293,19 +283,8 @@ const SEC_STEPS = ['Looking up SEC filer', 'Fetching XBRL from EDGAR', 'Building
                 </select>
               </label>
             )}
-            <label className="finance-field">
-              <span>Report type</span>
-              <select
-                value={reportType}
-                onChange={(e) => setReportType(e.target.value as ReportType)}
-                className="finance-input"
-                disabled={loading}
-              >
-                <option value="balance_sheet">Balance Sheet</option>
-              </select>
-            </label>
-                <button type="button" onClick={handleDemo} disabled={loading} className="finance-primary-btn">
-                  Generate report
+                <button type="button" onClick={handleDemo} disabled={loading || !selectedCompany} className="finance-primary-btn">
+                  Generate balance sheet
                 </button>
                 <p className="text-[11px] text-[var(--v-fg-4)]">
                   Search any SEC-listed company. Top 25 load instantly on the free tier; live EDGAR fetch for all others requires Pro.
@@ -372,7 +351,7 @@ const SEC_STEPS = ['Looking up SEC filer', 'Fetching XBRL from EDGAR', 'Building
             >
               <Upload className="h-5 w-5 text-[var(--v-fg-4)]" />
               <span className="text-sm text-[var(--v-fg-3)]">
-                {fileName || 'Drop or click to upload PDF, Excel, or CSV'}
+                {fileName || 'Choose a PDF, Excel or CSV file'}
               </span>
             </button>
             <p className="text-[11px] text-[var(--v-fg-4)]">

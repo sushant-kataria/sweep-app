@@ -247,7 +247,7 @@ function ScreenResultsContent({ screenId, kind = 'screen', backHref = '/finance/
                     <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
                   </div>
                 )}
-                <table className="screen-results-table">
+                <table className="sw-results screen-results-table">
                   <thead>
                     <tr>
                       <th>S.No.</th>
@@ -273,7 +273,7 @@ function ScreenResultsContent({ screenId, kind = 'screen', backHref = '/finance/
                             </Link>
                           </td>
                           {payload.columns.map((col) => (
-                            <td key={col.id} className={col.id === 'signal' ? 'screen-results-signal' : undefined}>
+                            <td data-label={col.label} key={col.id} className={col.id === 'signal' ? 'screen-results-signal' : undefined}>
                               {cellValue(row, col)}
                             </td>
                           ))}
@@ -404,3 +404,4 @@ export function ScreenResultsView(props: Props) {
     </Suspense>
   );
 }
+

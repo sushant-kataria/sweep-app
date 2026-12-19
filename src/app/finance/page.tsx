@@ -24,6 +24,7 @@ import { clearFinanceSession, loadFinanceSession, saveFinanceSession } from '@/l
 import type { FinanceSession } from '@/lib/finance-types';
 
 function FinancePageContent() {
+  const [chatOpen,setChatOpen]=useState(false);
   const searchParams = useSearchParams();
   const { theme, toggleTheme } = useSweepTheme();
   const [session, setSession] = useState<FinanceSession | null>(null);
@@ -33,6 +34,7 @@ function FinancePageContent() {
   const [activeTab, setActiveTab] = useState<'analysis' | 'statements'>('analysis');
 
   const handleSession = (next: FinanceSession) => {
+    setChatOpen(false);
     setSession(next);
     saveFinanceSession(next);
     setActiveTab('analysis');
@@ -79,6 +81,7 @@ function FinancePageContent() {
   }, [searchParams]);
 
   const resetReport = () => {
+    setChatOpen(false);
     setSession(null);
     clearFinanceSession();
     setError('');
@@ -89,22 +92,26 @@ function FinancePageContent() {
   }
 
   return (
-    <div className={session ? "finance-shell" : "finance-shell sw-catalog"}>
+    <div className={session ? "finance-shell sw-report" : "finance-shell sw-catalog sw-report"}>
       <WorkspacePageHeader theme={theme} onToggleTheme={toggleTheme} />
 
-      <main className="finance-main">
+      {session && <div className="sw-segments sw-report-tabs">
+        <button aria-pressed={!chatOpen} onClick={()=>setChatOpen(false)}>Report</button>
+        <button aria-pressed={chatOpen} onClick={()=>setChatOpen(true)}>Ask AI</button>
+      </div>}
+      <main className={chatOpen ? 'finance-main sw-chat-open' : 'finance-main'}>
         <FinanceSplitView
           start={
             <section className="finance-report-panel finance-scroll">
               {!session ? (
                 <>
                   {error && <p className="mb-3 text-center text-sm text-red-500">{error}</p>}
-                  <h1 className="text-3xl font-semibold tracking-tight">Financial reports</h1>
-                  <p className="my-4 text-sm text-[var(--v-fg-3)]">Choose a company, upload a filing or paste a report link.</p>
+                  <div className="sw-space sw-builder"><h1>Reports</h1>
+                  <p className="my-4 text-sm text-[var(--v-fg-3)]">Build a balance sheet from a company filing, link or file.</p>
                   <FinanceBuilder onSession={handleSession} onError={setError} />
                   <details className="sw-guide"><summary>Browse stock screens and sectors</summary>
                     <FinanceExplore onSelectTicker={(ticker) => void loadFinanceReport(ticker)} />
-                  </details>
+                  </details></div>
                 </>
               ) : (
                 <>
@@ -156,7 +163,7 @@ function FinancePageContent() {
                     </div>
                   </div>
 
-                  <FinanceMarketPanel ticker={session.report.ticker} />
+                  <details className="sw-guide"><summary>Market chart</summary><FinanceMarketPanel ticker={session.report.ticker} /></details>
 
                   <FinanceMetricsPanel metrics={session.metrics} />
 

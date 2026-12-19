@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
-import { Building2, ChevronRight, Search } from 'lucide-react';
+import { Calculator, ChevronRight, Search } from 'lucide-react';
 import { formatDom, formatPct, formatUsd, formatYield } from '@/lib/real-estate-market/format';
 import { searchRealEstateScreens } from '@/lib/real-estate-market/screens';
 import { FREE_SAMPLE_ROWS } from '@/lib/free-tier';
@@ -26,10 +26,10 @@ function MetroCard({ metro }: { metro: MetroSummary }) {
         <div>
           <h3 className="finance-explore-card-title">{metro.name}</h3>
           <p className="finance-explore-card-desc">
-            {metro.zipCount} ZIPs · Median {formatUsd(metro.medianSalePrice, true)} · Yield {formatYield(metro.medianYield)}
+            {metro.zipCount} ZIPs · {formatDom(metro.medianDom)} on market
           </p>
         </div>
-        <span className="finance-explore-card-count">{formatDom(metro.medianDom)}</span>
+        <span className="finance-explore-card-count">{formatUsd(metro.medianSalePrice,true)}</span>
         <ChevronRight className="finance-explore-card-chevron" aria-hidden />
       </div>
     </Link>
@@ -67,83 +67,42 @@ export function RealEstateExplore({ metros, mapMetrosLite, cityIndex, generatedA
 
   const filteredScreens = useMemo(() => searchRealEstateScreens(query), [query]);
 
-  return (
-    <div className="finance-explore">
-      <div className="finance-explore-hero">
-        <div className="finance-explore-hero-icon">
-          <Building2 className="h-8 w-8 text-[var(--v-fg-3)]" />
-        </div>
-        <h1 className="text-xl font-semibold text-[var(--v-fg)]">Real estate markets</h1>
-        <p className="mt-1 max-w-2xl text-sm text-[var(--v-fg-3)]">
-          Explore 30 US metros using Redfin sales and FRED mortgage rates. Monthly rent is estimated at 0.7% of price, so yields are illustrative.
-        </p>
-        <p className="mt-2 max-w-2xl text-sm text-[var(--v-fg-3)]">
-          Pro includes full lists, exports and custom deal analysis.{' '}
-          <Link href="/pricing" className="underline-offset-2 hover:underline">
-            See Pro plans
-          </Link>
-          .
-        </p>
-        <p className="mt-2 text-[11px] text-[var(--v-fg-5)]">
-          Data updated {new Date(generatedAt).toLocaleDateString()}.{' '}
-          <a href={source} target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">
-            View data source
-          </a>
-          . Investor screens show a {FREE_SAMPLE_ROWS}-row free sample with real data.
-        </p>
-      </div>
-
-      <details className="sw-guide"><summary>How to research a property</summary><RealEstateToolsGuide /></details>
-
-      <div className="mb-4">
-        <Link href="/real-estate/deal-analyzer" className="finance-primary-btn text-sm">
-          Open deal analyzer
-        </Link>
-      </div>
-
-      <RealEstateMapEmbed metros={mapMetrosLite} cityIndex={cityIndex} layout="inline" />
-
-      <div className="finance-explore-search-block">
-        <label className="finance-field">
-          <span>Filter markets & screens</span>
-          <div className="finance-explore-filter-wrap">
-            <Search className="finance-explore-filter-icon" aria-hidden />
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Filter by metro, state, or screen name…"
-              className="finance-input"
-            />
-          </div>
-        </label>
-      </div>
-
-      <section className="finance-explore-section">
-        <div className="finance-explore-section-head">
-          <h2 className="finance-explore-section-title">Investor screens</h2>
-          <span className="finance-explore-section-count">{filteredScreens.length}</span>
-        </div>
-        <div className="finance-explore-grid">
-          {filteredScreens.map((screen) => (
-            <ScreenCard key={screen.id} screen={screen} />
-          ))}
-        </div>
-      </section>
-
-      <section className="finance-explore-section">
-        <div className="finance-explore-section-head">
-          <h2 className="finance-explore-section-title">Metros</h2>
-          <span className="finance-explore-section-count">{filteredMetros.length}</span>
-        </div>
-        <div className="finance-explore-grid">
-          {filteredMetros.map((metro) => (
-            <MetroCard key={metro.slug} metro={metro} />
-          ))}
-        </div>
-      </section>
+  const [view,setView]=useState('Markets');
+  const [order,setOrder]=useState('name');
+  const sorted=[...filteredMetros].sort((a,b)=>{
+    if(order==='name')return a.name.localeCompare(b.name);
+    if(a.medianSalePrice==null)return b.medianSalePrice==null?0:1;
+    if(b.medianSalePrice==null)return -1;
+    return (a.medianSalePrice-b.medianSalePrice)*(order==='low'?1:-1);
+  });
+  const count=view==='Markets'?sorted.length:filteredScreens.length;
+  return <div className="sw-space">
+    <h1>Property</h1>
+    <p className="sw-sub">{metros.length} US metros · Redfin data updated {new Date(generatedAt).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'})}</p>
+    <Link href="/real-estate/deal-analyzer" className="sw-action">
+      <Calculator size={23}/><span>Deal analyzer<small>Explore mortgage payments and cash flow</small></span><ChevronRight size={19}/>
+    </Link>
+    <div className="sw-segments" role="group" aria-label="Property views">
+      {['Markets','Screens','Map'].map(v=><button key={v} aria-pressed={v===view} onClick={()=>{setView(v);setQuery('')}}>{v}</button>)}
     </div>
-  );
+    {view==='Map'?<RealEstateMapEmbed metros={mapMetrosLite} cityIndex={cityIndex} layout="inline" />:<>
+      <div className="sw-tools">
+        <label className="sw-find"><Search size={18}/><input type="search" value={query} onChange={e=>setQuery(e.target.value)}
+          placeholder={view==='Markets'?'Metro or state':'Search screens'} aria-label="Search property"/></label>
+        {view==='Markets'&&<select className="sw-filter" aria-label="Sort markets" value={order} onChange={e=>setOrder(e.target.value)}>
+          <option value="name">A to Z</option><option value="low">Price ↑</option><option value="high">Price ↓</option>
+        </select>}
+      </div>
+      <h2>{view==='Markets'?'Metro areas':'Investor screens'} <small>{count}</small></h2>
+      <p className="sw-sub">{view==='Markets'?'Prices are averages of ZIP-level medians.':('Preview up to '+FREE_SAMPLE_ROWS+' rows free. Rent assumes 0.7% of price per month. Yields are illustrative.')}</p>
+      {!count&&<div className="sw-empty">No matches. <button onClick={()=>setQuery('')}>Clear search</button></div>}
+      <div className="sw-list">{view==='Markets'?sorted.map(m=><MetroCard metro={m} key={m.slug}/>):filteredScreens.map(screen=><ScreenCard key={screen.id} screen={screen}/>)}</div>
+    </>}
+    <details className="sw-guide"><summary>Data and coverage</summary>
+      <p>Rent is estimated at 0.7% of sale price per month. Verify rents independently. <a href={source} target="_blank" rel="noopener noreferrer">Redfin source ↗</a></p>
+      <RealEstateToolsGuide />
+    </details>
+  </div>;
 }
 
 export function MetroDetailView({ metro }: { metro: MetroSummary }) {
@@ -152,12 +111,12 @@ export function MetroDetailView({ metro }: { metro: MetroSummary }) {
       <div className="finance-explore-hero">
         <h1 className="text-xl font-semibold text-[var(--v-fg)]">{metro.name}</h1>
         <p className="mt-1 text-sm text-[var(--v-fg-3)]">
-          {metro.zipCount} ZIPs · Median price {formatUsd(metro.medianSalePrice)} · Est. rent {formatUsd(metro.medianRent)}/mo ·
-          Yield {formatYield(metro.medianYield)} · DOM {formatDom(metro.medianDom)} · YoY {formatPct((metro.priceYoy ?? 0) * 100)}
+          {metro.zipCount} ZIPs · Average price {formatUsd(metro.medianSalePrice)} · Est. rent {formatUsd(metro.medianRent)}/mo ·
+          Yield {formatYield(metro.medianYield)} · DOM {formatDom(metro.medianDom)} · YoY {formatPct(metro.priceYoy == null ? null : metro.priceYoy * 100)}
         </p>
       </div>
 
-      <div className="overflow-x-auto rounded-xl border border-[var(--v-border)]">
+      <p className="sw-sub">Select a ZIP for details. Monthly rent assumes 0.7% of sale price.</p><div className="overflow-x-auto rounded-xl border border-[var(--v-border)]">
         <table className="finance-screen-table w-full min-w-[720px] text-sm">
           <thead>
             <tr>
@@ -203,11 +162,11 @@ export function ZipDetailView({ zip }: { zip: import('@/lib/real-estate-market/t
           {zip.city ? `${zip.city}, ${zip.stateCode}` : `ZIP ${zip.zip}`}
         </h1>
         <p className="mt-1 text-sm text-[var(--v-fg-3)]">
-          ZIP {zip.zip} · {zip.metro} · Period ending {zip.periodEnd}
+          ZIP {zip.zip} · {zip.metro} · Period ending {zip.periodEnd}. Monthly rent assumes 0.7% of price.
         </p>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="sw-stats grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {[
           ['Median sale price', formatUsd(zip.medianSalePrice)],
           ['Est. monthly rent', formatUsd(zip.estMonthlyRent)],
@@ -237,3 +196,4 @@ export function ZipDetailView({ zip }: { zip: import('@/lib/real-estate-market/t
     </div>
   );
 }
+
