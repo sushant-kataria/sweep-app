@@ -78,7 +78,7 @@ function PlaceNames({places}:{places:MapMetroMarker[]|MapZipPoint[]}){
     if(labels.some(l=>l.name===name||(Math.abs(x-l.x)<w+l.name.length*3.6+13&&Math.abs(y-l.y)<30)))return null;
     if(points.some(q=>Math.abs(x-q.pt.x)<w+6&&Math.abs(y-q.pt.y)<19))return null;
     labels.push({x,y,name});
-    return <Tooltip permanent key={name+p.lat+p.lng} position={[p.lat,p.lng]} direction="bottom" offset={[0,12]} className="atlas-place">{name}</Tooltip>
+    return <CircleMarker key={name+p.lat+p.lng} center={[p.lat,p.lng]} radius={0} stroke={false} fill={false} interactive={false}><Tooltip permanent direction="bottom" offset={[0,12]} className="atlas-place">{name}</Tooltip></CircleMarker>
   })}</>
 }
 
