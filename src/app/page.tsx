@@ -451,17 +451,36 @@ function ChatComposer({
   toggleVoice: () => void;
   onSubmit: (e: React.FormEvent) => void;
   onStop: () => void;
-  inputRef?: React.RefObject<HTMLInputElement | null>;
+  inputRef?: React.RefObject<HTMLTextAreaElement | null>;
 }) {
+  useEffect(()=>{
+    const el=inputRef?.current;
+    if(!el)return;
+    const resize=()=>{
+      el.style.height='auto';
+      el.style.height=Math.min(160,el.scrollHeight)+'px';
+    };
+    resize();
+    window.addEventListener('resize',resize);
+    return ()=>window.removeEventListener('resize',resize);
+  },[input,inputRef]);
   return (
     <form onSubmit={onSubmit} className="w-full min-w-0">
       <div className="grok-composer">
-        <input
+        <textarea
+          rows={1}
+          aria-label={placeholder}
+          onKeyDown={e=>{
+            if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){
+              e.preventDefault();
+              if(input.trim()&&!isStreaming)e.currentTarget.form?.requestSubmit();
+            }
+          }}
           ref={inputRef}
           value={input}
           onChange={(e) => setInput(e.target.value)}
           className="grok-composer-input"
-          style={{ fontSize: '16px' }}
+          style={{ fontSize: '16px',resize:'none',overflowWrap:'anywhere',maxHeight:160,whiteSpace:'pre-wrap' }}
           placeholder={placeholder}
           disabled={isStreaming}
           autoComplete="off"
@@ -528,7 +547,7 @@ function Chat({
   const [showMobileMenu, setShowMobileMenu] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const mainRef = useRef<HTMLElement>(null);
-  const chatInputRef = useRef<HTMLInputElement>(null);
+  const chatInputRef = useRef<HTMLTextAreaElement>(null);
   const isNearBottomRef = useRef(true);
   const lastPersistedRef = useRef('');
 
