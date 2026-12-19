@@ -1,13 +1,14 @@
 'use client';
 
-import Link from 'next/link';
+import { useWorkspace } from './market-dock';
+
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef } from 'react';
-import { Plus, Trash2, X, House, ChartNoAxesCombined, SlidersHorizontal, FileText, Building2, Calculator, MapPinned, Info, Mail, CreditCard, ChevronRight } from 'lucide-react';
+import { AudioLines, Bookmark, Library, Plus, Trash2, X, House, ChartNoAxesCombined, SlidersHorizontal, FileText, Building2, Calculator, MapPinned, Info, Mail, CreditCard, ChevronRight } from 'lucide-react';
 
 const groups = [
   ['Workspace', [
-    ['Home','/',House],['Stocks','/stock',ChartNoAxesCombined],['Screens','/finance/explore',SlidersHorizontal],
+    ['Home','/',House],['Sweep AI','/#ask',AudioLines],['Watchlist','/#watchlist',Bookmark],['Library','/#library',Library],['Stocks','/stock',ChartNoAxesCombined],['Screens','/finance/explore',SlidersHorizontal],
     ['Reports','/finance',FileText],['Property','/real-estate',Building2],
   ]],
   ['Property tools', [['Deal analyzer','/real-estate/deal-analyzer',Calculator],['Market map','/real-estate/map',MapPinned]]],
@@ -41,7 +42,7 @@ export function SweepMobileMenu({
   onNewConv,
   onDeleteConv,
 }: Props) {
-  const pathname = usePathname();
+  const pathname = usePathname()+useWorkspace();
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const panel = dialog.current;
@@ -55,15 +56,15 @@ export function SweepMobileMenu({
     <dialog ref={dialog} className="sw-drawer" aria-label="Sweep menu"
       onCancel={onClose} onClick={e=>{if(e.target===e.currentTarget)onClose()}}>
       <div className="sw-drawer-inner">
-        <header><Link href="/" onClick={onClose}>Sweep</Link>
+        <header><a href="/" onClick={onClose}>Sweep</a>
           <button type="button" onClick={onClose} aria-label="Close menu"><X size={21}/></button>
         </header>
         <div className="sw-drawer-body finance-scroll">
           {groups.map(([title,items])=><nav aria-label={title} key={title}>
             <h2>{title}</h2>
-            {items.map(([label,href,Icon])=><Link key={href} href={href} onClick={onClose} aria-current={current===href?'page':undefined}>
+            {items.map(([label,href,Icon])=><a key={href} href={href} onClick={onClose} aria-current={current===href?'page':undefined}>
               <Icon size={21}/><span>{label}</span><ChevronRight size={16}/>
-            </Link>)}
+            </a>)}
           </nav>)}
           {includeChat && (
             <div className="mt-6 border-t border-[var(--v-border)] pt-4">

@@ -1,23 +1,24 @@
 'use client';
-import Link from 'next/link';
+import { useEffect,useState } from 'react';
 import { usePathname } from 'next/navigation';
-import { House, ChartNoAxesCombined, SlidersHorizontal, Building2, FileText } from 'lucide-react';
-
-const sections = [
-  ['/', 'Home', House],
-  ['/stock', 'Stocks', ChartNoAxesCombined],
-  ['/finance/explore','Screens',SlidersHorizontal],
-  ['/finance','Reports',FileText],
-  ['/real-estate','Property',Building2],
-] as const;
-
-export function MarketDock(){
-  const path=usePathname();
-  if(!path || path==='/stock') return null;
-  const current=path.startsWith('/finance/')?'/finance/explore':path.startsWith('/real-estate')?'/real-estate':path;
-  return <nav className="sw-dock" aria-label="Main navigation">
-    {sections.map(([href,label,Icon])=><Link href={href} key={href} aria-current={current===href?'page':undefined}>
-      <Icon size={21} aria-hidden="true"/>{label}
-    </Link>)}
-  </nav>;
+import { House,Compass,AudioLines,Bookmark,Library } from 'lucide-react';
+const links=[['/','Home',House],['/finance/explore','Explore',Compass],['/#ask','Sweep AI',AudioLines],['/#watchlist','Watchlist',Bookmark],['/#library','Library',Library]] as const;
+export function useWorkspace(){
+ const path=usePathname();
+ const [hash,setHash]=useState('');
+ useEffect(()=>{
+  const sync=()=>setHash(window.location.hash);
+  sync();window.addEventListener('hashchange',sync);
+  return ()=>window.removeEventListener('hashchange',sync);
+ },[path]);
+ return path==='/' && ['#ask','#watchlist','#library'].includes(hash)?hash:'';
+}
+export function MarketDock({desktop=false}:{desktop?:boolean}={}){
+ const path=usePathname(),hash=useWorkspace();
+ if(!path||(!desktop&&path==='/stock'))return null;
+ const current=path==='/'?'/'+hash:path.startsWith('/finance/')?'/finance/explore':path==='/finance'?'/#library':path;
+ return <nav className={desktop?'sw-topnav':'sw-dock'} aria-label="Main navigation">
+ {links.map(([href,label,Icon])=><a href={href} key={label} aria-current={current===href?'page':undefined}>
+ {!desktop&&<Icon size={20} aria-hidden="true"/>}{label}</a>)}
+ </nav>
 }

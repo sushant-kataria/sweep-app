@@ -16,10 +16,12 @@ import { BalanceSheet } from '@/components/dashboard/balance-sheet';
 import { PropertyPortfolio } from '@/components/dashboard/property-portfolio';
 import { ZillowProperty } from '@/components/dashboard/zillow-property';
 import { ZillowListings } from '@/components/dashboard/zillow-listings';
+import { MarketDock,useWorkspace } from '@/components/market-dock';
+import { ProGate } from '@/components/auth/pro-gate';
 import { HomeLanding } from '@/components/home/home-landing';
 import { AuthButton } from '@/components/auth/auth-button';
 import { SweepMobileMenu } from '@/components/sweep-mobile-menu';
-import { SweepHeaderNav } from '@/components/sweep-header-nav';
+
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -181,7 +183,7 @@ function useVoiceInput(onTranscript: (t: string) => void) {
     setIsListening(true);
   }, [isListening, onTranscript]);
 
-  return { isListening, toggle };
+  return { isListening, toggle, recRefForPage:recRef };
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -533,7 +535,7 @@ function Chat({
   const onVoiceTranscript = useCallback((text: string) => {
     setInput(t => (t ? `${t} ${text}` : text));
   }, []);
-  const { isListening, toggle: toggleVoice } = useVoiceInput(onVoiceTranscript);
+  const { isListening, toggle: toggleVoice, recRefForPage } = useVoiceInput(onVoiceTranscript);
 
   const persistConversation = useCallback(() => {
     if (messages.length === 0) return;
@@ -697,7 +699,12 @@ function Chat({
   const suggestions = suggestionsByMode[mode];
   const convTitle = messages.find(m => m.role === 'user')?.parts?.find((p: any) => p.type === 'text')?.text?.slice(0, 60) ?? 'New chat';
   const latestDashboardMessage = getLatestDashboardMessage(messages);
-  const isLanding = messages.length === 0;
+  const workspace=useWorkspace();
+  const chatting=workspace==='#ask';
+  useEffect(()=>{if(!chatting)return;return ()=>{const rec=recRefForPage.current;if(rec)rec.abort()}},[chatting,recRefForPage]);
+  const inThread=chatting && messages.length>0;
+  useEffect(()=>{mainRef.current?.scrollTo(0,0);if(!chatting)setShowDashboard(false)},[workspace,chatting]);
+  const openThread=(id:string)=>{window.location.hash='ask';onSelectConv(id)};
 
   const openHeaderMenu = () => {
     setShowMobileMenu(true);
@@ -709,16 +716,16 @@ function Chat({
       <SweepMobileMenu
         open={showMobileMenu}
         onClose={() => setShowMobileMenu(false)}
-        includeChat={!isLanding}
+        includeChat
         convs={convs}
         currentConvId={convId}
-        onSelectConv={onSelectConv}
-        onNewConv={onNewConv}
+        onSelectConv={openThread}
+        onNewConv={()=>{window.location.hash='ask';onNewConv()}}
         onDeleteConv={onDeleteConv}
       />
 
       {/* ── HEADER ── */}
-      <header className={`grok-header safe-top fixed top-0 left-0 right-0 z-30 transition-[margin] duration-300 ${showDashboard ? 'md:mr-[min(42%,520px)]' : ''}`}>
+      <header className={`grok-header safe-top fixed top-0 left-0 right-0 z-30 transition-[margin] duration-300 ${inThread && showDashboard ? 'md:mr-[min(42%,520px)]' : ''}`}>
         <div className="grok-header-inner">
           <div className="grok-header-slot grok-header-slot--left">
             <button
@@ -732,7 +739,7 @@ function Chat({
               href="/"
               onClick={(e) => {
                 e.preventDefault();
-                onGoHome();
+                window.location.hash='';onGoHome();
               }}
               className="grok-header-home"
               aria-label="Sweep home"
@@ -744,23 +751,23 @@ function Chat({
           </div>
 
           <div className="grok-header-slot grok-header-slot--center">
-            <SweepHeaderNav />
+            {!inThread && <MarketDock desktop/>}
           </div>
 
           <div className="grok-header-slot grok-header-slot--right">
             <AuthButton />
-            {messages.length > 0 && hasDashboardItems && (
+            {inThread && hasDashboardItems && (
               <button
                 onClick={() => setShowDashboard(v => !v)}
                 className="grok-ghost-btn grok-ghost-btn--wide"
-                title={showDashboard ? 'Hide charts' : 'Show charts'}
-                aria-label={showDashboard ? 'Hide charts' : 'Show charts'}
+                title={inThread && showDashboard ? 'Hide charts' : 'Show charts'}
+                aria-label={inThread && showDashboard ? 'Hide charts' : 'Show charts'}
               >
                 <BarChart2 className="h-4 w-4" />
                 <span className="hidden text-xs text-[var(--v-fg-3)] md:inline">Charts</span>
               </button>
             )}
-            {messages.length > 0 && (
+            {inThread && (
               <button onClick={() => exportChat(messages, convTitle)} className="grok-ghost-btn" title="Export chat" aria-label="Export chat">
                 <FileDown className="h-4 w-4" />
               </button>
@@ -773,11 +780,30 @@ function Chat({
       </header>
 
       {/* ── MAIN ── */}
-      <main ref={mainRef} className={`flex-1 overflow-y-auto overscroll-y-contain pt-[3.25rem] transition-all duration-300 ease-in-out sm:pt-14 ${showDashboard ? 'md:mr-[min(42%,520px)]' : ''}`}>
-        <div className={`mx-auto w-full px-3 sm:px-5 ${messages.length > 0 ? 'max-w-3xl pb-8' : 'max-w-6xl pb-12'}`}>
+      <main ref={mainRef} className={`flex-1 overflow-y-auto overscroll-y-contain pt-[3.25rem] transition-all duration-300 ease-in-out sm:pt-14 ${inThread && showDashboard ? 'md:mr-[min(42%,520px)]' : ''}`}>
+        <div className={`mx-auto w-full px-3 sm:px-5 ${inThread ? 'max-w-3xl pb-8' : 'max-w-6xl pb-12'}`}>
 
-          {messages.length === 0 ? (
-            <HomeLanding />
+          {!chatting ? (
+            <HomeLanding key={workspace} view={workspace} conversations={convs} onSelect={openThread}/>
+          ) : !inThread ? (
+            <div className="sw-home sw-ask">
+              <small>Sweep AI · Pro</small><h1>What are you researching?</h1>
+              <ProGate feature="Sweep AI">
+                <ChatComposer
+                  input={input}
+                  setInput={setInput}
+                  placeholder="Ask about a company or concept"
+                  isStreaming={isLoading}
+                  isListening={isListening}
+                  toggleVoice={toggleVoice}
+                  onSubmit={handleSubmit}
+                  onStop={handleStop}
+                  inputRef={chatInputRef}
+                />
+                <div className="sw-prompts">{['How do I read a balance sheet?','Compare gross and operating margins','What makes an ETF different from a stock?'].map(q=><button key={q} onClick={()=>{setInput(q);chatInputRef.current?.focus()}}>{q}</button>)}</div>
+                <p className="sw-note">Use the microphone for dictation where supported. Verify financial figures against the original source.</p>
+              </ProGate>
+            </div>
           ) : (
             /* MESSAGES */
             <div className="pb-4 pt-4 sm:pt-6">
@@ -966,7 +992,7 @@ function Chat({
       </main>
 
       {/* MOBILE DASHBOARD SHEET */}
-      {showDashboard && hasDashboardItems && (
+      {inThread && showDashboard && hasDashboardItems && (
         <div className="fixed inset-0 z-40 flex flex-col justify-end md:hidden">
           <button
             type="button"
@@ -993,7 +1019,7 @@ function Chat({
       )}
 
       {/* DESKTOP DASHBOARD SIDEBAR */}
-      <aside className={`fixed top-0 right-0 z-20 hidden h-full w-[min(42%,520px)] transform flex-col border-l border-[var(--v-border)] bg-[var(--v-bg)] transition-transform duration-300 ease-in-out md:flex ${showDashboard ? 'translate-x-0' : 'translate-x-full'}`}>
+      <aside className={`fixed top-0 right-0 z-20 hidden h-full w-[min(42%,520px)] transform flex-col border-l border-[var(--v-border)] bg-[var(--v-bg)] transition-transform duration-300 ease-in-out md:flex ${inThread && showDashboard ? 'translate-x-0' : 'translate-x-full'}`}>
         <div className="safe-top flex min-w-0 shrink-0 items-center justify-between gap-3 border-b border-[var(--v-border)] px-5 py-4">
           <div className="flex min-w-0 items-center gap-2">
             <BarChart2 className="h-4 w-4 shrink-0 text-[var(--v-fg-4)]" />
