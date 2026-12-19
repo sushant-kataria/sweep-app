@@ -75,14 +75,10 @@ export function RealEstateExplore({ metros, mapMetrosLite, cityIndex, generatedA
         </div>
         <h1 className="text-xl font-semibold text-[var(--v-fg)]">Real estate markets</h1>
         <p className="mt-1 max-w-2xl text-sm text-[var(--v-fg-3)]">
-          Compare home prices, estimated rents, and deal scores across 30 US metros and thousands of ZIP codes. Data
-          comes from free public sources: Redfin for market prices and FRED for mortgage rates. We do not use paid
-          listing APIs. Rent is estimated at 0.7% of the home price until HUD fair market rent data is added.
+          Explore 30 US metros using Redfin sales and FRED mortgage rates. Monthly rent is estimated at 0.7% of price, so yields are illustrative.
         </p>
         <p className="mt-2 max-w-2xl text-sm text-[var(--v-fg-3)]">
-          Use the map to explore cities, run investor screens to find strong markets, then open the deal analyzer to
-          check cash flow on a property. Browse everything for free; Pro unlocks full screen results, CSV export, and
-          custom deal math.{' '}
+          Pro includes full lists, exports and custom deal analysis.{' '}
           <Link href="/pricing" className="underline-offset-2 hover:underline">
             See Pro plans
           </Link>
@@ -97,7 +93,7 @@ export function RealEstateExplore({ metros, mapMetrosLite, cityIndex, generatedA
         </p>
       </div>
 
-      <RealEstateToolsGuide />
+      <details className="sw-guide"><summary>How to research a property</summary><RealEstateToolsGuide /></details>
 
       <div className="mb-4">
         <Link href="/real-estate/deal-analyzer" className="finance-primary-btn text-sm">

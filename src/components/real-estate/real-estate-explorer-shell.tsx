@@ -31,7 +31,7 @@ export function RealEstateExplorerShell({
   }, []);
 
   return (
-    <div className="finance-shell">
+    <div className="finance-shell sw-catalog">
       <WorkspacePageHeader theme={theme} onToggleTheme={toggleTheme} />
       <main className="finance-main">
         <FinanceSplitView

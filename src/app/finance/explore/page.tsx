@@ -13,7 +13,7 @@ function FinanceExplorePageContent() {
   const { theme, toggleTheme } = useSweepTheme();
 
   return (
-    <div className="finance-shell">
+    <div className="finance-shell sw-catalog">
       <WorkspacePageHeader theme={theme} onToggleTheme={toggleTheme} backHref="/finance" />
 
       <main className="finance-main">
@@ -22,7 +22,7 @@ function FinanceExplorePageContent() {
             <section className="finance-report-panel finance-scroll">
               <FinanceExplore
                 onSelectTicker={(ticker) => {
-                  router.push(`/finance?ticker=${encodeURIComponent(ticker)}`);
+                  router.push(`/stock?ticker=${encodeURIComponent(ticker)}`);
                 }}
               />
               <p className="finance-explore-footnote mt-6 text-center text-[11px] text-[var(--v-fg-5)]">

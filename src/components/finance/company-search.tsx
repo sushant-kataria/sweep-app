@@ -123,6 +123,7 @@ export function CompanySearch({
             disabled={disabled}
             autoComplete="off"
             role="combobox"
+            aria-label="Search companies by name or ticker"
             aria-expanded={open}
             aria-controls={`${listId}-listbox`}
           />
