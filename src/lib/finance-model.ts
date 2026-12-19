@@ -1,36 +1,15 @@
-import { createGoogleGenerativeAI } from '@ai-sdk/google';
-import { createGroq } from '@ai-sdk/groq';
+import { getFreeModels as getFinanceModels } from '@/lib/free-models';
 import { generateObject, generateText } from 'ai';
 import type { z } from 'zod';
 
-const google = createGoogleGenerativeAI({
-  apiKey: process.env.GOOGLE_GENERATIVE_AI_API_KEY,
-});
-
-const groq = createGroq({
-  apiKey: process.env.GROQ_API_KEY,
-});
-
 const MAX_PROMPT_CHARS = 12_000;
-
-function getFinanceModels() {
-  const models = [];
-  if (process.env.GOOGLE_GENERATIVE_AI_API_KEY) {
-    models.push(google('gemini-2.0-flash'));
-    models.push(google('gemini-2.0-flash-lite'));
-  }
-  if (process.env.GROQ_API_KEY) {
-    models.push(groq('llama-3.3-70b-versatile'));
-  }
-  return models;
-}
 
 export function isFinanceRateLimitError(e: unknown): boolean {
   return isRateLimit(e) || /quota|billing|exceeded your current/i.test(String((e as Error)?.message ?? e ?? ''));
 }
 
 export function hasFinanceAiConfigured(): boolean {
-  return Boolean(process.env.GOOGLE_GENERATIVE_AI_API_KEY || process.env.GROQ_API_KEY);
+  return Boolean(process.env.OPENROUTER_API_KEY);
 }
 
 function trimPrompt(prompt: string) {
@@ -132,7 +111,7 @@ export async function generateStructuredObject<T extends z.ZodType>(opts: {
 }) {
   const models = getFinanceModels();
   if (models.length === 0) {
-    throw new Error('No AI API keys configured. Add GROQ_API_KEY or GOOGLE_GENERATIVE_AI_API_KEY.');
+    throw new Error('No AI API keys configured. Add OPENROUTER_API_KEY.');
   }
 
   const prompt = trimPrompt(opts.prompt);

@@ -1,7 +1,5 @@
 // app/api/chat/route.ts
-import { createOpenAI } from '@ai-sdk/openai';
-import { createGoogleGenerativeAI } from '@ai-sdk/google';
-import { createGroq } from '@ai-sdk/groq';
+import { getFreeModels } from '@/lib/free-models';
 import {
   streamText,
   convertToModelMessages,
@@ -82,9 +80,9 @@ ${JSON.stringify(ctx)}`;
 
 const CHAT_SYSTEM_PROMPT = `You are Sweep — a helpful AI assistant with dashboard tools. Answer naturally in plain text. Never use ** or * markdown.
 
-Use visualization tools when they clearly help (charts, balance sheets, Zillow). Use plain text for simple questions.
+Use visualization tools when they clearly help (charts, balance sheets). Use plain text for simple questions.
 
-TOOLS: showBarChart, showLineChart, showPieChart, showAreaChart, showComparison, showStats, showBalanceSheet, showPropertyPortfolio, searchZillowListings, showZillowProperty
+TOOLS: showBarChart, showLineChart, showPieChart, showAreaChart, showComparison, showStats, showBalanceSheet, showPropertyPortfolio
 
 IMPORTANT: Call tools via the tool API. Never write <function> tags or JSON in plain text.
 
@@ -166,32 +164,7 @@ EXPERTISE:
 - Security best practices and performance optimization`,
 };
 
-const openrouter = createOpenAI({
-  baseURL: 'https://openrouter.ai/api/v1',
-  apiKey: process.env.OPENROUTER_API_KEY,
-  headers: {
-    'HTTP-Referer': 'https://sweep-app.vercel.app',
-    'X-Title': 'Sweep',
-  },
-});
-
-const google = createGoogleGenerativeAI({
-  apiKey: process.env.GOOGLE_GENERATIVE_AI_API_KEY,
-});
-
-const groq = createGroq({
-  apiKey: process.env.GROQ_API_KEY,
-});
-
-// Per-instance cooldowns avoid immediately retrying a throttled upstream.
 const limitedUntil = new Map<string, number>();
-function getModels() {
-  const models = [];
-  if (process.env.OPENROUTER_API_KEY) models.push(openrouter.chat('openrouter/free'));
-  if (process.env.GOOGLE_GENERATIVE_AI_API_KEY) models.push(google('gemini-3.1-flash-lite'));
-  if (process.env.GROQ_API_KEY) models.push(groq('openai/gpt-oss-20b'));
-  return models;
-}
 
 function recordFailure(id: string, cause: unknown) {
   const error = cause as { statusCode?:number; status?:number; message?:string; responseHeaders?:Record<string,string> };
@@ -338,7 +311,7 @@ export async function POST(req: Request) {
     });
   }
 
-  const models = getModels();
+  const models = getFreeModels();
   if (models.length === 0) {
     return new Response(JSON.stringify({ error: 'No AI API keys configured.' }), { status: 500 });
   }
@@ -373,7 +346,7 @@ export async function POST(req: Request) {
             system: nemotronSystemPrompts.chat,
             messages: modelMessages,
             tools: dashboardTools,
-            stopWhen: stepCountIs(10),
+            stopWhen: stepCountIs(3),
             maxRetries: 0, abortSignal,
             onError: ({error}) => { failure = error; },
           })
@@ -454,8 +427,8 @@ export async function POST(req: Request) {
   }
   if (allLimited) {
     const retry = Math.max(1, Math.ceil((Math.min(...models.map(m=>limitedUntil.get(m.modelId) ?? Date.now()))-Date.now())/1000));
-    return Response.json({error:'All chat providers are rate limited. Try again in '+retry+' seconds.'},
+    return Response.json({error:'Free chat capacity is rate limited. Try again in '+retry+' seconds.'},
       {status:429,headers:{'Retry-After':String(retry)}});
   }
-  return Response.json({error:'Chat providers are temporarily unavailable. Please retry.'},{status:503});
+  return Response.json({error:'Free models are temporarily unavailable. Please retry later.'},{status:503});
 }
