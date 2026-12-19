@@ -70,7 +70,7 @@ function Graph({bars,peer,name,other,period,candles,average}:{
   const sma = average && !peer ? rows.slice(19).map((_,i)=>rows.slice(i,i+20).reduce((s,b)=>s+b.c,0)/20) : [];
   const movement = pct(item.c,first);
   return <>
-    <div className="sq-read">
+    <div className={'sq-read'+(cursor!=null || peer || candles || average ? ' sq-inspect' : '')}>
       <b>{date(idx,true)} ET</b>
       <span style={{color}}>{name} {fmt(item.c)} · {signed(movement)}%</span>
       {peer && <span className="sq-blue">{other} {signed(comparison[idx])}%</span>}
@@ -78,7 +78,7 @@ function Graph({bars,peer,name,other,period,candles,average}:{
       {average && !peer && <span className="sq-gold">SMA 20 {idx>=19 ? fmt(sma[idx-19]) : '· needs 20 bars'}</span>}
       <span>Vol {volume.format(item.v)}</span>
     </div>
-    <div className="sq-plot" tabIndex={0} role="slider" aria-label="Inspect chart by date"
+    <div className={'sq-plot'+(peer || average || candles?' advanced':'')} tabIndex={0} role="slider" aria-label="Inspect chart by date"
       aria-valuemin={0} aria-valuemax={last} aria-valuenow={idx} aria-valuetext={date(idx,true)+' '+fmt(item.c)}
       onKeyDown={e=>{
         if(['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){
@@ -86,10 +86,10 @@ function Graph({bars,peer,name,other,period,candles,average}:{
           setCursor(e.key==='Home'?0:e.key==='End'?last:Math.max(0,Math.min(last,idx+(e.key==='ArrowLeft'?-1:1))));
         }
       }}
-      onPointerMove={e=>{
+      onPointerDown={e=>{if(e.pointerType==='touch')setCursor(Math.max(0,Math.min(last,Math.round((e.clientX-e.currentTarget.getBoundingClientRect().left)/e.currentTarget.clientWidth*last))))}} onPointerMove={e=>{
         const rect=e.currentTarget.getBoundingClientRect();
         setCursor(Math.max(0,Math.min(last,Math.round(((e.clientX-rect.left)/rect.width*1000-4)*last/992))));
-      }} onPointerLeave={()=>setCursor(undefined)} onBlur={()=>setCursor(undefined)}>
+      }} onPointerCancel={()=>setCursor(undefined)} onPointerLeave={()=>setCursor(undefined)} onBlur={()=>setCursor(undefined)}>
       {[0,1,2,3,4].map(i=><span className="sq-tick" key={i} style={{top:((8+i*235/4)/3)+'%'}}>
         {(top-(top-bottom)*i/4).toFixed(2)}{peer?'%':''}
       </span>)}
@@ -118,7 +118,7 @@ function Graph({bars,peer,name,other,period,candles,average}:{
       {peer && <i style={{left:x(idx)/10+'%',top:y(comparison[idx])/3+'%',background:'var(--blue)'}}/>}
     </div>
     <div className="sq-axis">{[0,.25,.5,.75,1].map(v=><span key={v}>{date(Math.round(last*v))}</span>)}</div>
-    <div className="sq-caption">{peer?'Relative price change from first shared bar':'Price change from first displayed close'} · {name} volume · Eastern time</div>
+    <div className="sq-caption sq-source">{peer?'Relative price change from first shared bar':'From first close'} · {name} volume · ET</div>
   </>;
 }
 
@@ -152,16 +152,19 @@ export function StockMarketPanel({ticker,companyName,onSnapshot}:Props){
           <div className="sq-caption">{new Date(q.asOf).toLocaleString('en-US',{dateStyle:'medium',timeStyle:'short',timeZone:'America/New_York'})} ET · {q.currency} · {q.source==='yahoo'?'Yahoo Finance':'Finnhub'} · May be delayed</div>
         </> : <span role="status">{loading?'Loading quote…':error||'Quote unavailable'}</span>}
       </div>
-      <button aria-pressed={followed} onClick={()=>{
+      <button aria-label={followed?'Remove from saved stocks':'Save stock'} aria-pressed={followed} onClick={()=>{
         const list=followed?saved.filter(s=>s!==ticker):[...saved,ticker];
         try{localStorage.setItem('sweep-watch-v1',JSON.stringify(list));setSaved(list)}
         catch{setWarning('Unable to save in this browser.')}
-      }}>{followed?'✓ Following':'+ Follow'}</button>
+      }}><span>{followed?'✓ Following':'+ Follow'}</span>
+        <svg className="sq-bookmark" width="21" height="21" viewBox="0 0 24 24" fill={followed?'currentColor':'none'} stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
+          <path d="M6 4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17l-6-4-6 4Z"/>
+        </svg></button>
     </div>
     {warning && <p role="alert">{warning}</p>}
     {saved.length>0 && <div className="sq-watch">On this device {saved.map(s=><Link key={s} href={'/stock?ticker='+encodeURIComponent(s)}>{s}</Link>)}</div>}
     <div className="sq-tools">
-      <div className="sq-range">{(Object.keys(periods) as Period[]).map(p=>
+      <div className="sq-range" aria-label="Chart range">{(Object.keys(periods) as Period[]).map(p=>
         <button key={p} aria-pressed={period===p} onClick={()=>setPeriod(p)}>{periods[p]}</button>)}</div>
       <div className="sq-options">
         <select aria-label="Chart type" disabled={!!other} value={candles?'candles':'area'} onChange={e=>setCandles(e.target.value==='candles')}>
@@ -177,6 +180,7 @@ export function StockMarketPanel({ticker,companyName,onSnapshot}:Props){
     {failure ? <div className="sq-empty" role="alert">{failure} <button onClick={()=>setRetry(retry+1)}>Retry</button></div>
     : !chart || (other && !peer) ? <div className="sq-empty" role="status">Loading {periods[period]} chart…</div>
     : <Graph key={period+other} bars={chart.bars} name={ticker} peer={peer?.bars} other={other} period={period} average={average} candles={candles}/>}
+    {q && <h2 className="sq-heading">Key statistics</h2>}
     {q && <div className="sq-facts">
       {[['Previous close',fmt(q.previousClose)],['52-week low',q.fiftyTwoWeekLow==null?'—':fmt(q.fiftyTwoWeekLow)],['52-week high',q.fiftyTwoWeekHigh==null?'—':fmt(q.fiftyTwoWeekHigh)],['Volume',q.volume==null?'—':volume.format(q.volume)]].map(([k,v])=><div key={k}>{k}<strong>{v}</strong></div>)}
     </div>}
