@@ -2,8 +2,8 @@
 
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { Suspense, useCallback, useEffect, useState } from 'react';
-import { Loader2 } from 'lucide-react';
+import { Suspense, useRef, useCallback, useEffect, useState } from 'react';
+import { Loader2, ArrowLeft, Moon, Sun, Search, Bookmark, ChartNoAxesCombined, Sparkles, BookOpen, X } from 'lucide-react';
 import { ComparisonTable } from '@/components/dashboard/comparison-table';
 import { CompanySearch } from '@/components/finance/company-search';
 import { FinanceSplitView } from '@/components/finance/finance-split-view';
@@ -35,6 +35,21 @@ import type { StockSession } from '@/lib/stock-types';
 
 function StockPageContent() {
   const [showAI, setShowAI] = useState(false);
+  const [sheet, setSheet] = useState<'Search' | 'Saved' | 'Research' | null>(null);
+  const [watch, setWatch] = useState<string[]>([]);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const scroll = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!sheet) return;
+    if (sheet === 'Saved') {
+      try {
+        const items = JSON.parse(localStorage.getItem('sweep-watch-v1') || '[]');
+        setWatch(Array.isArray(items) ? items.filter(x => typeof x === 'string') : []);
+      } catch { setWatch([]); }
+    }
+    dialog.current?.showModal();
+    if (sheet === 'Search') dialog.current?.querySelector('input')?.focus();
+  }, [sheet]);
   const searchParams = useSearchParams();
   const { theme, toggleTheme } = useSweepTheme();
   const [session, setSession] = useState<StockSession | null>(null);
@@ -79,6 +94,8 @@ function StockPageContent() {
   };
 
   const handleSession = (next: StockSession) => {
+    setShowAI(false);
+    scroll.current?.scrollTo(0,0);
     setSession(next);
     saveStockSession(next);
     setError('');
@@ -143,13 +160,20 @@ function StockPageContent() {
   const chatHistory = market?.history ?? session?.priceHistory ?? [];
 
   return (
-    <div className="finance-shell">
+    <div className={session ? 'finance-shell stock-app' : 'finance-shell'}>
+      {session && <header className="phone-top">
+        <Link aria-label="Sweep home" href="/"><ArrowLeft /></Link>
+        <strong>{session.ticker}</strong>
+        <button type="button" aria-label={theme === 'dark' ? 'Use light mode' : 'Use dark mode'} onClick={toggleTheme}>
+          {theme === 'dark' ? <Sun /> : <Moon />}
+        </button>
+      </header>}
       <WorkspacePageHeader theme={theme} onToggleTheme={toggleTheme} />
 
       <main className={showAI ? "finance-main sweep-terminal" : "finance-main sweep-terminal sweep-focus"}>
         <FinanceSplitView
           start={
-            <section className="finance-report-panel finance-scroll">
+            <section ref={scroll} className="finance-report-panel finance-scroll">
               {loading && !session ? (
                 <div className="flex min-h-[320px] flex-col items-center justify-center gap-3 text-sm text-[var(--v-fg-3)]">
                   <Loader2 className="h-8 w-8 animate-spin" aria-hidden />
@@ -182,22 +206,22 @@ function StockPageContent() {
                         <div className="stock-report-meta">
                           <h1 className="stock-report-title text-lg font-semibold text-[var(--v-fg)]">
                             <span>
-                              {session.companyName} ({session.ticker})
+                              {session.companyName} <span className="desktop-symbol">({session.ticker})</span>
                             </span>
-                            <StockSecFilerBadge
+                            <span className="desktop-symbol"><StockSecFilerBadge
                               isSecFiler={isSecFiler ?? (screener?.cik ? true : null)}
                               loading={isSecFiler === null && (loading || screenerLoading)}
-                            />
+                            /></span>
                           </h1>
                           <p className="text-xs text-[var(--v-fg-4)]">
-                            {session.sector}
+                            {session.sector}<span className="desktop-symbol">
                             {isSecFiler || screener?.cik ? (
                               <> · CIK {screener?.cik ?? '—'} · SEC EDGAR + live market</>
                             ) : isSecFiler === false ? (
                               <> · Market data only · Yahoo Finance</>
                             ) : (
                               <> · Loading coverage…</>
-                            )}
+                            )}</span>
                           </p>
                         </div>
                       </div>
@@ -308,8 +332,8 @@ function StockPageContent() {
           }
           end={
             <section className="finance-chat-panel" hidden={!showAI}>
-              {session && showAI ? (
-                <StockChat
+              {session ? (
+                <StockChat key={session.ticker}
                   context={{
                     ticker: session.ticker,
                     companyName: session.companyName,
@@ -336,6 +360,39 @@ function StockPageContent() {
           }
         />
       </main>
+      {session && <>
+        <nav className="phone-dock" aria-label="Stock tools">
+          <button aria-pressed={!showAI && !sheet} onClick={() => {setShowAI(false);scroll.current?.scrollTo(0,0)}}><ChartNoAxesCombined />Quote</button>
+          <button onClick={() => setSheet('Search')}><Search />Search</button>
+          <button onClick={() => setSheet('Saved')}><Bookmark />Saved</button>
+          <button onClick={() => setSheet('Research')}><BookOpen />Research</button>
+          <button aria-pressed={showAI} onClick={() => setShowAI(!showAI)}><Sparkles />Ask AI</button>
+        </nav>
+        <dialog className="phone-sheet" aria-label={sheet || 'Stock tools'} ref={dialog}
+          onClick={event => {if(event.target === dialog.current) dialog.current.close()}}
+          onClose={() => setSheet(null)}>
+          <div>
+            <header><h2>{sheet}</h2><button aria-label="Close" onClick={()=>dialog.current?.close()}><X /></button></header>
+            {sheet === 'Search' && <CompanySearch compact value={null} onChange={()=>{}} placeholder="Company or ticker"
+              onSelect={company => {dialog.current?.close(); void loadTicker(company.ticker)}} />}
+            {sheet === 'Saved' && <>
+              <p>{watch.length ? 'Saved on this device' : 'Tap the bookmark beside a price to save a stock here.'}</p>
+              {watch.map(symbol => <button key={symbol} onClick={()=>{dialog.current?.close();void loadTicker(symbol)}}>{symbol}</button>)}
+            </>}
+            {sheet === 'Research' && <>
+              {[['summary','Overview'],['peers','Peer comparison'],['quarterly-results','Quarterly results'],['profit-loss','Profit & loss'],['balance-sheet','Balance sheet'],['cash-flow','Cash flow'],['ratios','Ratios'],['documents','SEC documents'],['analysis','Research note']].map(([id,label]) =>
+                <button key={id} disabled={id!=='summary' && id!=='analysis' && !screener}
+                  onClick={() => {
+                    setShowAI(false);
+                    dialog.current?.close();
+                    requestAnimationFrame(()=> (document.getElementById(id) || document.getElementById('summary'))?.scrollIntoView());
+                  }}>{label}</button>)}
+              <Link href="/finance/explore">Stock screens →</Link>
+            </>}
+          </div>
+        </dialog>
+      </>}
+
     </div>
   );
 }
