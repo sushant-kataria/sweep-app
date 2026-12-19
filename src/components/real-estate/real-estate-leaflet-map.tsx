@@ -65,6 +65,23 @@ function MapBase(){
     eventHandlers={{add:event=>event.target.bringToBack()}} />)}</>;
 }
 
+function PlaceNames({places}:{places:MapMetroMarker[]|MapZipPoint[]}){
+  const [,refresh]=useState(0);
+  const map=useMapEvents({moveend:()=>refresh(n=>n+1),resize:()=>refresh(n=>n+1)});
+  const size=map.getSize();
+  const points=places.map(p=>({p,pt:map.latLngToContainerPoint([p.lat,p.lng]),name:'name' in p?p.name.split(',')[0]:p.city}));
+  const labels:{x:number;y:number;name:string}[]=[];
+  return <>{points.map(({p,pt,name})=>{
+    if(!name||name.length>17)return null;
+    const x=pt.x,y=pt.y+23,w=name.length*3.6+10;
+    if(x<w||x>size.x-w||y<22||y>size.y-28||(x<88&&y<108)||(x>size.x-126&&y<70))return null;
+    if(labels.some(l=>l.name===name||(Math.abs(x-l.x)<w+l.name.length*3.6+13&&Math.abs(y-l.y)<30)))return null;
+    if(points.some(q=>Math.abs(x-q.pt.x)<w+6&&Math.abs(y-q.pt.y)<19))return null;
+    labels.push({x,y,name});
+    return <Tooltip permanent key={name+p.lat+p.lng} position={[p.lat,p.lng]} direction="bottom" offset={[0,12]} className="atlas-place">{name}</Tooltip>
+  })}</>
+}
+
 function MapInvalidateSize() {
   const map = useMap();
 
@@ -433,7 +450,7 @@ export function RealEstateLeafletMap({
             zoomControl
             attributionControl
           >
-            <MapBase/>
+            <MapBase/><PlaceNames places={showMetroMarkers?metros:visibleZips}/>
             <MapInvalidateSize />
             <FlyTo center={flyTarget.center} zoom={flyTarget.zoom} bounds={flyTarget.bounds} />
 

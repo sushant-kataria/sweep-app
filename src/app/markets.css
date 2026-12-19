@@ -818,3 +818,10 @@ body .finance-shell .estate-hub{max-width:1190px}
 
 .estate-hub .re-map-embed-panel--inline :is(.re-map-shell,.re-map-layout,.re-map-canvas-wrap){width:100%;min-width:0;flex:auto}
 .estate-hub .re-map-shell .re-map-canvas-wrap:has(.atlas-card){min-height:412px}
+
+.re-map-shell .re-map-sidebar .re-map-sidebar-list .atlas-row{display:grid;grid-template-columns:40px minmax(0,1fr) auto;align-items:center;width:100%;gap:9px;flex-direction:row}
+.re-map-shell .atlas-row>span{display:block}
+.re-map-shell .leaflet-tooltip.atlas-place{font-family:inherit;font-size:11px;font-weight:600;line-height:16px;border:0;border-radius:8px;background:var(--sw-bg);color:var(--sw-ink);padding:2px 6px;pointer-events:none;box-shadow:0 2px 6px #00191219}
+.re-map-shell .atlas-place:before{display:none}
+.re-map-shell .leaflet-overlay-pane path.leaflet-interactive{filter:drop-shadow(0 2px 2px #00223144)}
+.re-map-shell path.leaflet-interactive:hover{stroke-width:3}
