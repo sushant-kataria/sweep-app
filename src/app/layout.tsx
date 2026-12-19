@@ -4,6 +4,8 @@ import { AuthKitProvider } from "@workos-inc/authkit-nextjs/components";
 import { GeistPixelSquare } from "geist/font/pixel";
 import { AppShell } from "@/components/app-shell";
 import "./globals.css";
+import "./markets.css";
+import { MarketDock } from "@/components/market-dock";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -43,6 +45,7 @@ export default function RootLayout({
       >
         <AuthKitProvider>
           <AppShell>{children}</AppShell>
+          <MarketDock />
         </AuthKitProvider>
       </body>
     </html>

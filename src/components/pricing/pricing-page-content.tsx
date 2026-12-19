@@ -87,10 +87,9 @@ function PricingPageInner() {
     <div className="pricing-page">
       <div className="pricing-hero">
         <p className="home-section-kicker font-mono">pricing</p>
-        <h1 className="font-pixel text-2xl text-[var(--v-fg)] sm:text-3xl">Free to explore. Pro to work.</h1>
+        <h1 className="font-pixel text-2xl text-[var(--v-fg)] sm:text-3xl">Choose your plan</h1>
         <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[var(--v-fg-3)]">
-          Browse stock and real estate markets on the free tier with sample previews. Upgrade to Pro for AI chat, custom
-          filing analysis, full investor screens, deal tools, and exports — billed monthly via{' '}
+          Explore markets for free. Pro adds AI, filing analysis, full screens and exports. Billed monthly via{' '}
           <a
             href="https://stripe.com/pricing"
             target="_blank"

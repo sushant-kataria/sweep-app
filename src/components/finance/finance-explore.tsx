@@ -85,21 +85,20 @@ export function FinanceExplore({ onSelectTicker, onSelectCompany }: Props) {
         </div>
         <h1 className="text-xl font-semibold text-[var(--v-fg)]">Stock screens</h1>
         <p className="mt-1 max-w-2xl text-sm text-[var(--v-fg-3)]">
-          Browse screen catalogs on the free tier — each opens with a {FREE_SAMPLE_ROWS}-row sample of real matches.
-          Upgrade to Pro for full tables, pagination, custom queries, and CSV export.
+          Choose a sector or investment strategy. Preview {FREE_SAMPLE_ROWS} rows free. Pro adds full results and exports.
         </p>
       </div>
 
-      <FreeTierExplainer />
+      <details className="sw-guide"><summary>What’s included for free?</summary><FreeTierExplainer /></details>
 
       <div className="finance-explore-search-block">
         <label className="finance-field">
           <span>Search company</span>
           <CompanySearch
-            value={selectedCompany}
+            compact value={selectedCompany}
             onChange={setSelectedCompany}
             onSelect={handleCompanyPick}
-            placeholder="Search ticker or company name (e.g. AAPL, DOX, Ford)"
+            placeholder="Company or ticker"
           />
         </label>
         <label className="finance-field">

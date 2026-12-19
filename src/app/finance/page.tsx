@@ -89,7 +89,7 @@ function FinancePageContent() {
   }
 
   return (
-    <div className="finance-shell">
+    <div className={session ? "finance-shell" : "finance-shell sw-catalog"}>
       <WorkspacePageHeader theme={theme} onToggleTheme={toggleTheme} />
 
       <main className="finance-main">
@@ -99,11 +99,12 @@ function FinancePageContent() {
               {!session ? (
                 <>
                   {error && <p className="mb-3 text-center text-sm text-red-500">{error}</p>}
-                  <FinanceExplore onSelectTicker={(ticker) => void loadFinanceReport(ticker)} />
-                  <div className="finance-explore-divider">
-                    <span>Or import a filing</span>
-                  </div>
+                  <h1 className="text-3xl font-semibold tracking-tight">Financial reports</h1>
+                  <p className="my-4 text-sm text-[var(--v-fg-3)]">Choose a company, upload a filing or paste a report link.</p>
                   <FinanceBuilder onSession={handleSession} onError={setError} />
+                  <details className="sw-guide"><summary>Browse stock screens and sectors</summary>
+                    <FinanceExplore onSelectTicker={(ticker) => void loadFinanceReport(ticker)} />
+                  </details>
                 </>
               ) : (
                 <>

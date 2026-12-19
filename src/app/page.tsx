@@ -704,7 +704,7 @@ function Chat({
   };
 
   return (
-    <div className="bg-[var(--v-bg)] text-[var(--v-fg)] flex flex-col" style={{ position: 'fixed', inset: 0, overflow: 'hidden' }}>
+    <div className="sw-root bg-[var(--v-bg)] text-[var(--v-fg)] flex flex-col" style={{ position: 'fixed', inset: 0, overflow: 'hidden' }}>
 
       <SweepMobileMenu
         open={showMobileMenu}

@@ -1,249 +1,112 @@
 'use client';
 
 import Link from 'next/link';
-import {
-  ArrowRight,
-  BarChart3,
-  Building2,
-  FileSpreadsheet,
-  LineChart,
-  MapPin,
-  Search,
-  Table2,
-  TrendingUp,
-} from 'lucide-react';
-import { AnimatedReportPanel } from './animated-report-panel';
-import { HeroTypewriter } from './hero-typewriter';
+import { useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { ArrowUpRight, Building2, FileText, SlidersHorizontal, Search, ChevronRight } from 'lucide-react';
+import { CompanySearch } from '@/components/finance/company-search';
+import { StockLogo } from '@/components/stock/stock-logo';
 
-const PILLARS = [
-  {
-    id: 'finance',
-    icon: FileSpreadsheet,
-    label: 'Finance',
-    tag: '10-K · balance sheet · institutional report',
-    description:
-      'Pull any Top 25 US filer instantly, upload your own 10-K, or paste an annual report URL. Sweep extracts line items, computes liquidity and leverage ratios, and generates a downloadable institutional report.',
-    href: '/finance',
-    cta: 'Open Finance',
-    accent: 'home-pillar--finance',
-  },
-  {
-    id: 'stock',
-    icon: LineChart,
-    label: 'Stock Terminal',
-    tag: 'live chart · SEC XBRL · peer comps',
-    description:
-      'Screen mega-caps or search any SEC filer. Live price charts sit alongside quarterly results, P&L, balance sheet, cash flow, ratios, and peer comparisons — all parsed from EDGAR filings.',
-    href: '/stock',
-    cta: 'Open Stock',
-    accent: 'home-pillar--markets',
-  },
-  {
-    id: 'realty',
-    icon: Building2,
-    label: 'Real Estate',
-    tag: 'ZIP markets · investor screens · deal analyzer',
-    description:
-      'Browse 30 US metros with ZIP-level medians from Redfin, run investor screens, and analyze deals with FRED mortgage rates — all free public data.',
-    href: '/real-estate',
-    cta: 'Open Real Estate',
-    accent: 'home-pillar--realty',
-  },
-] as const;
+const companies: Record<string,string> = {AAPL:'Apple',NVDA:'NVIDIA',MSFT:'Microsoft',GOOGL:'Alphabet',AMZN:'Amazon'};
+const funds = [['SPY','S&P 500'],['QQQ','Nasdaq 100'],['DIA','Dow Jones']];
+const tools = [
+  {url:'/finance/explore',label:'Stock screens',description:'Filter companies by sector and financial metrics',Icon:SlidersHorizontal},
+  {url:'/finance?ticker=AAPL&generate=1',label:'Financial reports',description:'Explore Apple’s balance sheet and SEC filings',Icon:FileText},
+  {url:'/real-estate',label:'Real estate',description:'Compare US markets and analyze rental deals',Icon:Building2},
+];
 
-const CAPABILITIES = [
-  {
-    icon: Search,
-    title: 'SEC company search',
-    description: 'Index-backed lookup across US filers. Jump straight to a ticker from any workspace.',
-  },
-  {
-    icon: Table2,
-    title: 'XBRL financial tables',
-    description: 'Quarterly results, P&L, balance sheet, cash flow, and ratios parsed from EDGAR — not scraped summaries.',
-  },
-  {
-    icon: TrendingUp,
-    title: 'Live market charts',
-    description: '6-month, 1-year, and 5-year price history alongside fundamentals in the same split view.',
-  },
-  {
-    icon: MapPin,
-    title: 'Real estate ZIP markets',
-    description: '30 US metros with city-level ZIP data from Redfin, investor screens, and a FRED-powered deal analyzer.',
-  },
-  {
-    icon: BarChart3,
-    title: 'Peer comparison',
-    description: 'Compare watchlist tickers on key metrics. Screen in Stock, analyze ZIPs in Real Estate, go deeper in Finance.',
-  },
-] as const;
+function Quote({symbol,name,fund=false}:{symbol:string;name:string;fund?:boolean}) {
+  const [series,setSeries]=useState<number[]>();
+  const [retry,setRetry]=useState(0);
+  useEffect(()=>{
+    const controller=new AbortController();
+    const timeout=setTimeout(()=>controller.abort(),15000);
+    let active=true;
+    setSeries(undefined);
+    fetch('/api/market/bars?ticker='+encodeURIComponent(symbol)+'&range=1mo',{signal:controller.signal})
+      .then(async r=>{
+        if(!r.ok) throw Error();
+        const {bars}=await r.json();
+        if(active) setSeries(bars.map((bar:{c:number})=>bar.c).filter(Number.isFinite));
+      }).catch(()=>{if(active)setSeries([])}).finally(()=>clearTimeout(timeout));
+    return ()=>{active=false;clearTimeout(timeout);controller.abort()};
+  },[symbol,retry]);
+  const prices=series||[];
+  const last=prices[prices.length-1];
+  const valid=prices.length>1 && prices[0]>0;
+  const delta=valid?100*(last/prices[0]-1):0;
+  const low=Math.min(...prices), span=Math.max(...prices)-low;
+  const title=<div className="sw-label"><strong>{fund?name:symbol}</strong><small>{fund?symbol+' ETF':name}</small></div>;
+  const line=valid?<svg viewBox="0 0 144 44" preserveAspectRatio="none" aria-hidden="true" className="sw-line">
+    <polyline points={prices.map((n,i)=>[2+140*i/(prices.length-1),span?40-(n-low)*36/span:22].join(',')).join(' ')}
+      fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke"/>
+  </svg>:null;
+  const body=<>
+    {!fund && <StockLogo size="lg" ticker={symbol} companyName={name}/>}
+    {title}{line}
+    {valid?<div className="sw-value"><strong>${last.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}</strong>
+      <small>{delta>0?'+':''}{delta.toFixed(2)}%</small></div>:<small>{series?'Unavailable':'Loading…'}</small>}
+  </>;
+  const cls=(fund?'sw-fund':'sw-row')+(delta<0?' sw-loss':'');
+  return <div className="sw-item">{fund ? <div className={cls}>{body}</div> : <Link className={cls} href={'/stock?ticker='+encodeURIComponent(symbol)}>{body}</Link>}
+    {series&&!valid&&<button className="sw-retry" onClick={()=>setRetry(retry+1)}>Retry {symbol}</button>}</div>;
+}
 
-const QUICK_START = [
-  { ticker: 'AAPL', label: 'Apple balance sheet', href: '/finance?ticker=AAPL&generate=1' },
-  { ticker: 'NVDA', label: 'NVIDIA screener', href: '/stock?ticker=NVDA' },
-  { ticker: '78701', label: 'Austin TX real estate', href: '/real-estate/zip/78701' },
-  { ticker: 'MSFT', label: 'Microsoft terminal', href: '/stock?ticker=MSFT' },
-] as const;
-
-export function HomeLanding() {
-  return (
-    <div className="home-landing">
-      <div className="home-grid" aria-hidden />
-      <div className="home-gradient" aria-hidden />
-
-      <section className="home-hero">
-        <div className="home-hero-content">
-          <p className="home-hero-badge font-mono">SEC filings · live quotes · ZIP markets</p>
-
-          <h1 className="home-hero-title font-pixel">
-            Intelligence
-            <br />
-            <HeroTypewriter />
-          </h1>
-
-          <p className="home-hero-lead">
-            A developer-first research workspace for equities and real estate. Screen live markets with SEC
-            financials, scan 2,300+ ZIP codes across 30 metros, generate institutional reports, and ask grounded
-            questions — all in one split-view terminal.
-          </p>
-
-          <div className="home-hero-actions">
-            <Link href="/stock" className="home-btn home-btn--primary">
-              Open Stock
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-            <Link href="/real-estate" className="home-btn home-btn--ghost">
-              Real Estate
-            </Link>
-            <Link href="/pricing" className="home-btn home-btn--ghost">
-              Pricing
-            </Link>
-          </div>
-
-          <div className="home-stats font-mono">
-            <div>
-              <span className="home-stat-value font-pixel">25+</span>
-              <span className="home-stat-label">US filers pre-loaded</span>
-            </div>
-            <div>
-              <span className="home-stat-value font-pixel">2.3K</span>
-              <span className="home-stat-label">Real estate ZIPs tracked</span>
-            </div>
-            <div>
-              <span className="home-stat-value font-pixel">Live</span>
-              <span className="home-stat-label">Charts, screens & deal tools</span>
-            </div>
-          </div>
-        </div>
-
-        <AnimatedReportPanel />
+export function HomeLanding(){
+  const router=useRouter();
+  const [saved,setSaved]=useState<string[]>([]);
+  const [zipMode,setZipMode]=useState(false);
+  const [zip,setZip]=useState('');
+  const [message,setMessage]=useState('');
+  const [all,setAll]=useState(false);
+  useEffect(()=>{
+    const sync=()=>{
+      try{
+        const data=JSON.parse(localStorage.getItem('sweep-watch-v1')||'[]');
+        if(Array.isArray(data)) setSaved(data.filter(s=>typeof s==='string'&&/^[A-Z0-9.-]{1,15}$/.test(s)));
+      }catch{setSaved([])}
+    };
+    sync(); window.addEventListener('pageshow',sync);window.addEventListener('storage',sync);
+    return ()=>{window.removeEventListener('pageshow',sync);window.removeEventListener('storage',sync)};
+  },[]);
+  const list=saved.length?saved:Object.keys(companies);
+  return <div className="sw-home">
+    <div className="sw-intro">
+      <h1>Markets</h1>
+      <div className="sw-search">
+        {zipMode?<form onSubmit={async e=>{
+          e.preventDefault();
+          if(!/^\d{5}$/.test(zip)){setMessage('Enter a five-digit US ZIP code.');return}
+          setMessage('Checking coverage…');
+          try{
+            const res=await fetch('/api/real-estate/zip/'+zip);
+            if(res.ok)router.push('/real-estate/zip/'+zip);
+            else setMessage(res.status===404?'ZIP outside coverage. Try 78701 for Austin.':'Search unavailable. Please retry.');
+          }catch{setMessage('Search unavailable. Please retry.')}
+        }}>
+          <input type="text" inputMode="numeric" aria-label="US ZIP code" placeholder="US ZIP code" value={zip} maxLength={5} onChange={e=>{setZip(e.target.value);setMessage('')}}/>
+          <button aria-label="Search ZIP"><Search size={19}/></button>
+        </form>:<CompanySearch compact value={null} onChange={()=>{}} onSelect={c=>router.push('/stock?ticker='+encodeURIComponent(c.ticker))} placeholder="Company or ticker"/>}
+        <button className="sw-switch" onClick={()=>{setZipMode(!zipMode);setMessage('')}}>{zipMode?'Stocks':'ZIP code'}</button>
+      </div>
+    </div>
+    {message&&<p role="status">{message}</p>}
+    <div className="sw-heading"><h2>US markets</h2><small>1 month · USD</small></div>
+    <div className="sw-funds">{funds.map(([symbol,name])=><Quote key={symbol} symbol={symbol} name={name} fund/>)}</div>
+    <p className="sw-note">ETF prices and one-month changes · Yahoo Finance · May be delayed</p>
+    <div className="sw-columns">
+      <section>
+        <div className="sw-heading"><h2>{saved.length?'Your watchlist':'Stocks to explore'}</h2><small>1 month</small></div>
+        {list.slice(0,all?list.length:5).map(symbol=><Quote key={symbol} symbol={symbol} name={companies[symbol]||'Saved stock'}/>)}
+        {list.length>5&&<button className="sw-switch" onClick={()=>setAll(!all)}>{all?'Show less':'Show all '+list.length}</button>}
+        <p className="sw-note">{saved.length?'Saved on this device':'Bookmark a stock to build your watchlist here.'}</p>
       </section>
-
-      <section className="home-capabilities">
-        <div className="home-section-head">
-          <p className="home-section-kicker font-mono">research</p>
-          <h2 className="home-section-title font-pixel">Equities and real estate, side by side.</h2>
-          <p className="home-capabilities-lead">
-            Stock combines live quotes with EDGAR-parsed financials. Real Estate surfaces ZIP-level medians, investor
-            screens, and deal math from free public data. Finance goes deepest with balance sheet extraction and
-            downloadable reports. Start anywhere — cross-link when you need more depth.
-          </p>
-        </div>
-        <div className="home-capability-grid">
-          {CAPABILITIES.map((item) => (
-            <article key={item.title} className="home-capability">
-              <div className="home-capability-icon">
-                <item.icon className="h-4 w-4" strokeWidth={1.75} />
-              </div>
-              <h3 className="home-capability-title font-pixel">{item.title}</h3>
-              <p className="home-capability-desc">{item.description}</p>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <section className="home-pillars">
-        <div className="home-section-head">
-          <p className="home-section-kicker font-mono">product</p>
-          <h2 className="home-section-title font-pixel">Three engines. One workspace.</h2>
-        </div>
-        <div className="home-pillar-grid">
-          {PILLARS.map((pillar) => (
-            <article key={pillar.id} className={`home-pillar ${pillar.accent}`}>
-              <div className="home-pillar-icon">
-                <pillar.icon className="h-5 w-5" strokeWidth={1.75} />
-              </div>
-              <p className="home-pillar-tag font-mono">{pillar.tag}</p>
-              <h3 className="home-pillar-title font-pixel">{pillar.label}</h3>
-              <p className="home-pillar-desc">{pillar.description}</p>
-              <Link href={pillar.href} className="home-pillar-link font-mono">
-                {pillar.cta}
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <section className="home-quickstart">
-        <div className="home-section-head">
-          <p className="home-section-kicker font-mono">quick start</p>
-          <h2 className="home-section-title font-pixel">Jump in with one click.</h2>
-        </div>
-        <div className="home-quickstart-grid">
-          {QUICK_START.map((item) => (
-            <Link key={item.ticker} href={item.href} className="home-quickstart-card font-mono">
-              <span className="home-quickstart-ticker font-pixel">{item.ticker}</span>
-              <span className="home-quickstart-label">{item.label}</span>
-              <ArrowRight className="home-quickstart-arrow h-3.5 w-3.5" />
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      <section className="home-api">
-        <div className="home-api-copy">
-          <p className="home-section-kicker font-mono">how it works</p>
-          <h2 className="home-section-title font-pixel">From ticker to report in seconds</h2>
-          <p className="home-api-desc">
-            Pre-loaded mega-cap filers return instantly. Upload a PDF or paste a filing URL for custom analysis.
-            Real estate screens rank ZIPs by yield, price dips, and deal score — sign in for full tables, AI chat, and
-            the deal analyzer. Pro billing runs on Stripe when you&apos;re ready to upgrade.
-          </p>
-        </div>
-        <div className="home-api-stack">
-          <div className="home-api-code font-mono">
-            <div className="home-api-code-bar">
-              <span>GET /api/stock/NVDA/screener</span>
-            </div>
-            <pre className="home-api-pre">
-              <code>{`// → quarterly results, P&L, balance sheet,
-//   cash flow, ratios, SEC documents
-
-{
-  "ticker": "NVDA",
-  "quarterlyResults": [...],
-  "tables": { "incomeStatement": {...}, ... }
-}`}</code>
-            </pre>
-          </div>
-          <div className="home-api-code font-mono">
-            <div className="home-api-code-bar">
-              <span>GET /api/real-estate/screens/top-deals</span>
-            </div>
-            <pre className="home-api-pre">
-              <code>{`// → ZIP, city, yield, deal score
-//   Sign in for full results + CSV
-
-{
-  "screenId": "top-deals",
-  "rows": [{ "zip": "78701", "city": "Austin", ... }]
-}`}</code>
-            </pre>
-          </div>
-        </div>
+      <section>
+        <div className="sw-heading"><h2>Research tools</h2></div>
+        {tools.map(({url,label,description,Icon})=><Link key={url} href={url} className="sw-tool"><Icon size={22}/><span><strong>{label}</strong><small>{description}</small></span><ChevronRight size={17}/></Link>)}
+        <Link href="/real-estate/deal-analyzer" className="sw-pill">Analyze a property <ArrowUpRight size={18}/></Link>
       </section>
     </div>
-  );
+    <footer>{[['/about','About'],['/pricing','Pricing'],['/contact','Contact']].map(([url,label])=><Link href={url} key={url}>{label}</Link>)}</footer>
+  </div>;
 }
