@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MapPin, Search, X } from 'lucide-react';
 import {
-  CircleMarker,
+  Pane, Polygon, useMapEvents, CircleMarker,
   MapContainer,
   Popup,
   TileLayer,
@@ -54,6 +54,17 @@ type Props = {
 
 
 
+import { outlines } from '@/lib/real-estate-market/state-outlines';
+
+function MapBase(){
+  const map=useMap();
+  const [zoom,setZoom]=useState(map.getZoom());
+  useMapEvents({zoomend:()=>setZoom(map.getZoom())});
+  if(zoom>=6)return <TileLayer url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" maxNativeZoom={19} attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'/>;
+  return <Pane name="states" style={{zIndex:250,pointerEvents:"none"}}>{outlines.map((ring,i)=><Polygon key={i} positions={ring} interactive={false} pane="states"
+    pathOptions={{className:'estate-state',weight:1,fillOpacity:1}} />)}</Pane>;
+}
+
 function MapInvalidateSize() {
   const map = useMap();
 
@@ -94,9 +105,9 @@ function FlyTo({
     if (key === prev.current) return;
     prev.current = key;
     if (bounds) {
-      map.flyToBounds(bounds, { padding: [48, 48], duration: 0.8 });
+      map.fitBounds(bounds,{padding:[20,20],animate:false});
     } else if (center) {
-      map.flyTo(center, zoom ?? 10, { duration: 0.8 });
+      map.setView(center,zoom??10,{animate:false});
     }
   }, [bounds, center, map, zoom]);
 
@@ -179,7 +190,7 @@ function MetroSidebar({
         ))}
       </ul>
       <Link href={`/real-estate/markets/${metro.slug}`} className="finance-secondary-btn re-map-sidebar-link">
-        Full metro table →
+        Browse all ZIPs
       </Link>
     </aside>
   );
@@ -199,6 +210,9 @@ export function RealEstateLeafletMap({
   );
   const defaultBounds = useMemo(() => getMapBounds(metros), [metros]);
 
+  const [layer,setLayer]=useState<'price'|'score'>('price');
+  const color=(price:number|null,score:number|null)=>layer==='score'?
+    (score==null?'#928e87':dealScoreColor(score)):price==null?'#928e87':price<300000?'#129774':price<600000?'#4278ca':'#9954c9';
   const [query, setQuery] = useState('');
   const [suggestions, setSuggestions] = useState<MapCityEntry[]>([]);
   const [selectedMetro, setSelectedMetro] = useState<MapMetroPoint | null>(null);
@@ -253,10 +267,7 @@ export function RealEstateLeafletMap({
       setEmbedDrill({ entry, zips: [], loading: true });
       setFlyTarget({ center: [entry.lat, entry.lng], zoom: entry.kind === 'metro' ? 9 : 11 });
 
-      if (entry.kind === 'metro') {
-        setEmbedDrill({ entry, zips: [], loading: false });
-        return;
-      }
+
 
       try {
         const res = await fetch(`/api/real-estate/markets/${encodeURIComponent(entry.metroSlug)}`);
@@ -276,7 +287,7 @@ export function RealEstateLeafletMap({
 
         const cityName = entry.label.split(',')[0]?.trim().toLowerCase();
         const zips = enrichApiZipsForMap(data.zips, metro).filter(
-          (z) => z.city?.toLowerCase() === cityName,
+          (z) => entry.kind==='metro'||z.city?.toLowerCase() === cityName,
         );
         if (embedFetchRef.current !== fetchId) return;
 
@@ -343,11 +354,10 @@ export function RealEstateLeafletMap({
   const selectMetro = useCallback(
     (metro: MapMetroMarker) => {
       if (isEmbed) {
-        embedFetchRef.current += 1;
-        setEmbedDrill(null);
         setQuery(metro.name);
         setSuggestions([]);
-        setFlyTarget({ center: [metro.lat, metro.lng], zoom: 8 });
+        setFocusedZip(null);
+        void loadEmbedDrill({kind:'metro',metroSlug:metro.slug,label:metro.name,key:metro.slug,lat:metro.lat,lng:metro.lng,zipCount:metro.zipCount});
         return;
       }
       if (hasZips(metro)) {
@@ -359,7 +369,7 @@ export function RealEstateLeafletMap({
       setFocusedZip(null);
       setFlyTarget({ center: [metro.lat, metro.lng], zoom: 9 });
     },
-    [isEmbed],
+    [isEmbed,loadEmbedDrill],
   );
 
   const selectZip = useCallback((zip: MapZipPoint) => {
@@ -390,7 +400,7 @@ export function RealEstateLeafletMap({
             onKeyDown={(e) => {
               if (e.key === 'Enter' && suggestions[0]) selectLocation(suggestions[0]);
             }}
-            placeholder={isEmbed ? 'Search city or metro…' : 'Search city or metro (e.g. Austin, Miami, Williamson)'}
+            placeholder="Find a city or metro"
             className="finance-input re-map-search-input"
             aria-label="Search city or metro"
           />
@@ -419,17 +429,27 @@ export function RealEstateLeafletMap({
         )}
       </div>
 
-      <div className="re-map-layout">
+      <div className="estate-layers">
+          <div role="group" aria-label="Map layer">{(['price','score'] as const).map(l=><button key={l} aria-pressed={layer===l} onClick={()=>setLayer(l)}>{l==='price'?'Sale price':'Deal score'}</button>)}</div>
+          <select aria-label="Choose metro" value={selectedMetro?.slug??embedDrill?.entry.metroSlug??''} onChange={ev=>{const m=metros.find(item=>item.slug===ev.target.value);if(m)selectMetro(m);else clearSelection()}}>
+            <option value="">All metros</option>{metros.map(m=><option key={m.slug} value={m.slug}>{m.name}</option>)}
+          </select>
+        </div>
+        <div className="estate-key">
+        {(layer==='price'?[['Under $300K','#129774'],['$300K to <$600K','#4278ca'],['$600K+','#9954c9']]:[['75+','#22c55e'],['55 to 74','#eab308'],['35 to 54','#f97316'],['Under 35','#ef4444']]).map(([label,c])=><span key={label}><i style={{background:c}}/>{label}</span>)}
+        </div>
+        <small className="estate-caption">{showMetroMarkers?(layer==='price'?'Average of ZIP median prices':'Highest ZIP score in each metro'):'Individual ZIP codes'} · Zoom in for streets</small>
+        <div className="re-map-layout">
         <div className="re-map-canvas-wrap">
           <MapContainer
             center={[39.5, -98.35]}
-            zoom={4}
+            zoom={4} zoomSnap={0.1} zoomDelta={1}
             className="re-map-canvas"
             scrollWheelZoom={!isEmbed}
-            zoomControl={!isEmbed}
+            zoomControl
             attributionControl
           >
-            <TileLayer url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" maxNativeZoom={19} attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' />
+            <MapBase/>
             <MapInvalidateSize />
             <FlyTo center={flyTarget.center} zoom={flyTarget.zoom} bounds={flyTarget.bounds} />
 
@@ -438,10 +458,10 @@ export function RealEstateLeafletMap({
                 <CircleMarker
                   key={metro.slug}
                   center={[metro.lat, metro.lng]}
-                  radius={isEmbed ? 7 : 10}
+                  radius={isEmbed ? 6 : 8}
                   pathOptions={{
                     color: theme === 'dark' ? '#ededed' : '#0a0a0a',
-                    fillColor: dealScoreColor(metro.dealScoreTop ?? 50),
+                    fillColor: color(metro.medianSalePrice,metro.dealScoreTop),
                     fillOpacity: 0.85,
                     weight: isEmbed ? 1.5 : 2,
                   }}
@@ -503,8 +523,8 @@ export function RealEstateLeafletMap({
                 center={[zip.lat, zip.lng]}
                 radius={focusedZip?.zip === zip.zip ? 9 : 6}
                 pathOptions={{
-                  color: focusedZip?.zip === zip.zip ? (theme === 'dark' ? '#fff' : '#000') : dealScoreColor(zip.dealScore),
-                  fillColor: dealScoreColor(zip.dealScore),
+                  color: focusedZip?.zip === zip.zip ? (theme === 'dark' ? '#fff' : '#000') : color(zip.medianSalePrice,zip.dealScore),
+                  fillColor: color(zip.medianSalePrice,zip.dealScore),
                   fillOpacity: 0.9,
                   weight: focusedZip?.zip === zip.zip ? 3 : 1.5,
                 }}
@@ -517,22 +537,7 @@ export function RealEstateLeafletMap({
             ))}
           </MapContainer>
 
-          {!isEmbed && (
-            <div className="re-map-legend">
-              <span className="re-map-legend-title">Deal score</span>
-              {[
-                ['75+', '#22c55e'],
-                ['55–74', '#eab308'],
-                ['35–54', '#f97316'],
-                ['<35', '#ef4444'],
-              ].map(([label, color]) => (
-                <span key={label} className="re-map-legend-item">
-                  <span className="re-map-legend-dot" style={{ background: color }} />
-                  {label}
-                </span>
-              ))}
-            </div>
-          )}
+
         </div>
 
         {!isEmbed && selectedMetro && (
@@ -544,6 +549,8 @@ export function RealEstateLeafletMap({
           />
         )}
       </div>
+    {focusedZip && <div className="estate-focus"><strong>{focusedZip.city} · {focusedZip.zip}</strong><span>{formatUsd(focusedZip.medianSalePrice)} · Score {focusedZip.dealScore}</span><Link href={'/real-estate/zip/'+focusedZip.zip}>ZIP details</Link><Link href={'/real-estate/deal-analyzer?price='+(focusedZip.medianSalePrice??'')+'&rent='+(focusedZip.estMonthlyRent??'')}>Analyze deal</Link></div>}
+      {isEmbed&&embedDrill&&<Link className="estate-back" href={'/real-estate/map?metro='+embedDrill.entry.metroSlug}>{embedDrill.loading?'Loading ZIP codes…':'Explore '+embedDrill.entry.label+' on the full map'}</Link>}
     </div>
   );
 }

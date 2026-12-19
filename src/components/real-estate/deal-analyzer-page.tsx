@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useMemo, useState } from 'react';
-import { Eye, Loader2 } from 'lucide-react';
+import { Eye, Bookmark, RotateCcw } from 'lucide-react';
 import { ProGate } from '@/components/auth/pro-gate';
 import { WorkspacePageHeader } from '@/components/workspace/workspace-page-header';
 import { useFeatureAccess } from '@/hooks/use-subscription';
@@ -72,115 +72,67 @@ function SampleDealPreview() {
   );
 }
 
-function DealAnalyzerForm() {
-  const searchParams = useSearchParams();
-  const [purchasePrice, setPurchasePrice] = useState('');
-  const [downPaymentPct, setDownPaymentPct] = useState('20');
-  const [interestRate, setInterestRate] = useState('');
-  const [monthlyRent, setMonthlyRent] = useState('');
-  const [monthlyExpenses, setMonthlyExpenses] = useState('400');
-  const [result, setResult] = useState<DealAnalyzerResult | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
-  const [rateHint, setRateHint] = useState('');
-
-  useEffect(() => {
-    const price = searchParams.get('price');
-    const rent = searchParams.get('rent');
-    if (price) setPurchasePrice(price);
-    if (rent) setMonthlyRent(rent);
-  }, [searchParams]);
-
-  useEffect(() => {
-    fetch('/api/real-estate/mortgage-rate')
-      .then((r) => r.json())
-      .then((d) => {
-        if (d.rate && !interestRate) setInterestRate(String(d.rate));
-        setRateHint(d.source ?? '');
-      })
-      .catch(() => undefined);
-  }, [interestRate]);
-
-  const analyze = async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const res = await fetch('/api/real-estate/deal-analyzer', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          purchasePrice: Number(purchasePrice),
-          downPaymentPct: Number(downPaymentPct),
-          interestRate: Number(interestRate),
-          monthlyRent: Number(monthlyRent),
-          monthlyExpenses: Number(monthlyExpenses),
-        }),
-      });
-      const data = await res.json();
-      if (res.status === 402) {
-        throw new Error('Pro subscription required to run custom deal analysis.');
-      }
-      if (!res.ok) throw new Error(data.error ?? 'Analysis failed.');
-      setResult(data);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Analysis failed.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  return (
-    <div className="finance-explore max-w-3xl">
-      <div className="finance-explore-hero">
-        <h1 className="text-xl font-semibold text-[var(--v-fg)]">Deal analyzer</h1>
-        <p className="mt-1 text-sm text-[var(--v-fg-3)]">
-          Enter details for a single property. Uses FRED 30-year mortgage rate when you leave rate blank.
-        </p>
-        {rateHint && <p className="mt-1 text-[11px] text-[var(--v-fg-5)]">{rateHint}</p>}
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-2">
-        <label className="finance-field">
-          <span>Purchase price ($)</span>
-          <input inputMode="decimal" className="finance-input" value={purchasePrice} onChange={(e) => setPurchasePrice(e.target.value)} />
-        </label>
-        <label className="finance-field">
-          <span>Down payment (%)</span>
-          <input inputMode="decimal" className="finance-input" value={downPaymentPct} onChange={(e) => setDownPaymentPct(e.target.value)} />
-        </label>
-        <label className="finance-field">
-          <span>Interest rate (%)</span>
-          <input inputMode="decimal" className="finance-input" value={interestRate} onChange={(e) => setInterestRate(e.target.value)} />
-        </label>
-        <label className="finance-field">
-          <span>Monthly rent ($)</span>
-          <input inputMode="decimal" className="finance-input" value={monthlyRent} onChange={(e) => setMonthlyRent(e.target.value)} />
-        </label>
-        <label className="finance-field sm:col-span-2">
-          <span>Monthly expenses ($)</span>
-          <input inputMode="decimal" className="finance-input" value={monthlyExpenses} onChange={(e) => setMonthlyExpenses(e.target.value)} />
-        </label>
-      </div>
-
-      {error && <p className="mt-3 text-sm text-red-500">{error}</p>}
-
-      <div className="mt-4 flex flex-wrap gap-2">
-        <button type="button" onClick={analyze} disabled={loading} className="finance-primary-btn flex items-center gap-2">
-          {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-          Run analysis
-        </button>
-        <Link href="/real-estate" className="finance-secondary-btn">
-          All markets
-        </Link>
-      </div>
-
-      {result && (
-        <div className="mt-6">
-          <DealResultGrid result={result} />
+function DealAnalyzerForm(){
+  const params=useSearchParams();
+  const price=params.get('price'),rent=params.get('rent');
+  const initial={price:price||'250000',rent:rent||'1800',down:'20',rate:'6.5',expenses:'400',closing:'2',years:'30'};
+  const [fields,set]=useState(initial);
+  const [saved,save]=useState<typeof initial|null>(null);
+  const [reference,ref]=useState<{rate:number;source:string}>();
+  useEffect(()=>{fetch('/api/real-estate/mortgage-rate').then(r=>r.json()).then(d=>{
+    if(Number(d.rate)>0)ref({rate:Number(d.rate),source:d.source??'Reference rate'});
+  }).catch(()=>{})},[]);
+  function update(key:keyof typeof fields,v:string){set(prev=>({...prev,[key]:v}))}
+  function compute(f:typeof fields){
+    if(Object.values(f).some(v=>!/^\d+(\.\d*)?$/.test(v.trim())||!Number.isFinite(+v)||+v>1e12)||
+       +f.price<=0||+f.down>100||+f.rate>100||+f.closing>100)return null;
+    return analyzeDeal({purchasePrice:+f.price,downPaymentPct:+f.down,interestRate:+f.rate,
+      monthlyRent:+f.rent,monthlyExpenses:+f.expenses,closingCostsPct:+f.closing,loanTermYears:+f.years},'Scenario');
+  }
+  const result=compute(fields),base=saved&&compute(saved);
+  const total=result?Math.max(1,result.monthlyRent,result.breakEvenRent):1;
+  const spent=result?result.downPayment+result.purchasePrice*Number(fields.closing)/100:0;
+  const input=(key:keyof typeof fields,label:string,unit='$',max=0,step=1)=><div className="da-input">
+    <label><span>{label}</span><div><b>{unit}</b><input aria-label={label} inputMode="decimal" value={fields[key]} onChange={ev=>update(key,ev.target.value.replaceAll(',',''))}/></div></label>
+    {max>0&&<input type="range" aria-label={label+' slider'} min="0" max={max} step={step} value={Number(fields[key])||0} onChange={ev=>update(key,ev.target.value)}/>}
+  </div>;
+  return <div className="da">
+    <header><Link href="/real-estate" className="estate-back">All markets</Link>
+      <h1>Deal analyzer</h1><p>{price||rent?'Market estimates loaded. Adjust the financing and expenses.':'Start with a sample rental or enter your own numbers.'}</p></header>
+    <div className="da-layout">
+      <section className="da-form">
+        <div className="estate-line"><h2>Property inputs</h2><button onClick={()=>set(initial)}><RotateCcw size={15}/>Reset</button></div>
+        <div className="da-fields">
+          {input('price','Purchase price')}{input('rent','Monthly rent')}
+          {input('down','Down payment','%',100)}{input('rate','Interest rate','%',15,.05)}
         </div>
-      )}
+        {reference&&<button className="da-rate" onClick={()=>update('rate',String(reference.rate))}>Use {reference.rate}% · {reference.source}</button>}
+        <div className="da-fields">{input('expenses','Monthly expenses')}{input('closing','Closing costs','%')}</div>
+        <small>Include taxes, insurance, maintenance and any vacancy allowance in expenses.</small>
+        <div className="da-terms"><span>Loan term</span>{['15','20','30'].map(v=><button key={v} aria-pressed={fields.years===v} onClick={()=>update('years',v)}>{v} yr</button>)}</div>
+      </section>
+      {result?<section className="da-summary">
+        <div className="da-hero"><div><span>Monthly cash flow</span>
+          <strong aria-live="polite" style={{color:result.monthlyCashFlow<0?'var(--sw-down)':'var(--sw-up)'}}>{formatUsd(result.monthlyCashFlow)}</strong>
+          <small>{formatUsd(result.annualCashFlow)} annually</small></div>
+          <div className="da-ring" style={{background:'conic-gradient(var(--sw-up) '+result.dealScore+'%, var(--sw-border) 0)'}}><div><b>{result.dealScore}</b>Score / 100</div></div>
+        </div>
+        <div className="da-bars">
+          {([['Rent',result.monthlyRent],['Mortgage',result.monthlyMortgage],['Expenses',result.monthlyExpenses]] as const).map(([name,amount])=>
+            <div key={name}><label>{name}</label><span><i style={{width:amount/total*100+'%'}}/></span><b>{formatUsd(amount)}</b></div>)}
+        </div>
+        <p>Break-even rent <b>{formatUsd(result.breakEvenRent)}/mo</b></p>
+        <div className="da-metrics">{[['Cash needed',formatUsd(spent)],['Mortgage loan',formatUsd(result.loanAmount)],['Gross yield',formatYield(result.grossYield)],['Cap rate',formatYield(result.capRate)],['Cash-on-cash',spent?formatYield(result.cashOnCash):'N/A'],['Down payment',formatUsd(result.downPayment)]].map(([k,v])=><div key={k}>{k}<strong>{v}</strong></div>)}</div>
+        <button className="estate-cta" onClick={()=>save(fields)}><Bookmark size={17}/>{saved?'Update comparison':'Pin this scenario'}</button>
+        {base&&saved?<div className="da-compare"><strong>{formatUsd(result.monthlyCashFlow-base.monthlyCashFlow)}/mo difference</strong>
+          <p>Pinned cash flow {formatUsd(base.monthlyCashFlow)}/mo · {formatUsd(base.purchasePrice)} purchase</p>
+          <button onClick={()=>set(saved)}>Restore</button><button onClick={()=>save(null)}>Remove</button></div>:<small>Pin a scenario, then change an input to compare cash flow.</small>}
+      </section>:<p role="alert" className="da-summary">Enter a purchase price above zero and nonnegative amounts in every field. Percentages must be between 0 and 100.</p>}
     </div>
-  );
+    <details className="sw-guide"><summary>How the estimates work</summary>
+      <p>Monthly cash flow is rent less mortgage principal, interest and expenses. Cash needed includes the down payment and closing costs. The Sweep score uses cash flow, cash-on-cash return and gross yield. It is an illustration based on your inputs. Actual rates and costs vary.</p>
+    </details>
+  </div>
 }
 
 function DealAnalyzerPageContent() {
@@ -191,7 +143,7 @@ function DealAnalyzerPageContent() {
     <div className="finance-shell">
       <WorkspacePageHeader theme={theme} onToggleTheme={toggleTheme} backHref="/real-estate" />
       <main className="finance-main">
-        <section className="finance-report-panel finance-scroll mx-auto max-w-4xl p-4">
+        <section className="finance-report-panel finance-scroll mx-auto max-w-6xl p-4">
           {!loading && !pro && <SampleDealPreview />}
           <ProGate feature="The interactive deal analyzer">
             <DealAnalyzerForm />

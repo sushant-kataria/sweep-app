@@ -44,7 +44,7 @@ export function RealEstateMapEmbed({ metros, cityIndex, layout = 'panel' }: Prop
           <h2 className="re-map-embed-title">Market map</h2>
           <p className="re-map-embed-desc">
             {isInline
-              ? 'Search a city, click a pin, and see price, rent, and deal score'
+              ? 'Choose a market to explore individual ZIP codes.'
               : '30 metros. Click to explore.'}
           </p>
         </div>

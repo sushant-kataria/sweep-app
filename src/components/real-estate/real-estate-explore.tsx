@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
-import { Calculator, ChevronRight, Search } from 'lucide-react';
+import { Calculator, ChevronRight, Search, MapPinned, Check, Plus } from 'lucide-react';
 import { formatDom, formatPct, formatUsd, formatYield } from '@/lib/real-estate-market/format';
 import { searchRealEstateScreens } from '@/lib/real-estate-market/screens';
 import { publicPreview } from '@/lib/public-preview';
@@ -20,21 +20,21 @@ type Props = {
   source: string;
 };
 
-function MetroCard({ metro }: { metro: MetroSummary }) {
-  return (
-    <Link href={`/real-estate/markets/${metro.slug}`} className="finance-explore-card finance-explore-card-link">
-      <div className="finance-explore-card-head finance-explore-card-head--link">
-        <div>
-          <h3 className="finance-explore-card-title">{metro.name}</h3>
-          <p className="finance-explore-card-desc">
-            {metro.zipCount} ZIPs · {formatDom(metro.medianDom)} on market
-          </p>
-        </div>
-        <span className="finance-explore-card-count">{formatUsd(metro.medianSalePrice,true)}</span>
-        <ChevronRight className="finance-explore-card-chevron" aria-hidden />
-      </div>
-    </Link>
-  );
+function MetroCard({metro,chosen,toggle,peak}:{metro:MetroSummary;chosen:boolean;toggle:()=>void;peak:number}){
+ const change=metro.priceYoy==null?null:metro.priceYoy*100;
+ return <article className="estate-card">
+   <div className="estate-line">
+    <Link href={'/real-estate/markets/'+metro.slug}><h3>{metro.name}</h3><small>{metro.zipCount} ZIP codes</small></Link>
+    <button aria-label={'Compare '+metro.name} aria-pressed={chosen} onClick={toggle}>{chosen?<Check size={16}/>:<Plus size={16}/>}Compare</button>
+   </div>
+   <Link href={'/real-estate/markets/'+metro.slug} className="estate-value">
+    <strong>{formatUsd(metro.medianSalePrice,true)}</strong>
+    <span style={{color:change==null?'var(--sw-dim)':change<0?'var(--sw-down)':'var(--sw-up)'}}>{formatPct(change)} YoY</span>
+   </Link>
+   <div className="estate-meter" aria-hidden><span style={{width:(metro.medianSalePrice||0)/peak*100+'%'}}/></div>
+   <div className="estate-line"><small>Est. rent <b>{formatUsd(metro.medianRent)}</b></small><small>On market <b>{formatDom(metro.medianDom)}</b></small>
+    <Link aria-label={'Map '+metro.name} className="estate-maplink" href={'/real-estate/map?metro='+metro.slug}><MapPinned size={18}/></Link></div>
+ </article>
 }
 
 function ScreenCard({ screen }: { screen: ReturnType<typeof searchRealEstateScreens>[number] }) {
@@ -68,6 +68,9 @@ export function RealEstateExplore({ metros, mapMetrosLite, cityIndex, generatedA
 
   const filteredScreens = useMemo(() => searchRealEstateScreens(query), [query]);
 
+  const [compare,setCompare]=useState<string[]>([]);
+  const chosen=compare.map(id=>metros.find(m=>m.slug===id)!);
+  const peak=Math.max(1,...metros.map(m=>m.medianSalePrice||0));
   const [view,setView]=useState('Markets');
   const [order,setOrder]=useState('name');
   const sorted=[...filteredMetros].sort((a,b)=>{
@@ -77,16 +80,23 @@ export function RealEstateExplore({ metros, mapMetrosLite, cityIndex, generatedA
     return (a.medianSalePrice-b.medianSalePrice)*(order==='low'?1:-1);
   });
   const count=view==='Markets'?sorted.length:filteredScreens.length;
-  return <div className="sw-space sw-property">
+  return <div className="sw-space sw-property estate-hub">
     <h1>Real estate</h1>
     <p className="sw-sub">{metros.length} US metros · Redfin data updated {new Date(generatedAt).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'})}</p>
-    <Link href="/real-estate/deal-analyzer" className="sw-action">
-      <Calculator size={23}/><span>Deal analyzer<small>Explore mortgage payments and cash flow</small></span><ChevronRight size={19}/>
-    </Link>
+    <div className="estate-tools">
+      <Link href="/real-estate/map"><MapPinned/><span>Market map<small>Explore prices and ZIP scores</small></span></Link>
+      <Link href="/real-estate/deal-analyzer"><Calculator/><span>Deal analyzer<small>Model rent and cash flow</small></span></Link>
+    </div>
     <div className="sw-segments" role="group" aria-label="Property views">
       {['Markets','Screens','Map'].map(v=><button key={v} aria-pressed={v===view} onClick={()=>{setView(v);setQuery('')}}>{v}</button>)}
     </div>
     {view==='Map'?<RealEstateMapEmbed metros={mapMetrosLite} cityIndex={cityIndex} layout="inline" />:<>
+      {view==='Markets'&&chosen.length>0&&<section className="estate-compare">
+        <div className="estate-line"><h3>Compare markets</h3><button onClick={()=>setCompare([])}>Clear</button></div>
+        {chosen.length===1&&<p>Choose a second market to compare. Add up to three.</p>}
+        {chosen.map(m=><div key={m.slug} className="estate-row"><button aria-label={'Remove '+m.name} onClick={()=>setCompare(compare.filter(id=>id!==m.slug))}>{m.name} ×</button>
+          <span>{formatUsd(m.medianSalePrice)} <small>price</small></span><span>{formatUsd(m.medianRent)} <small>est. rent</small></span><span>{formatDom(m.medianDom)} <small>on market</small></span></div>)}
+      </section>}
       <div className="sw-tools">
         <label className="sw-find"><Search size={18}/><input type="search" value={query} onChange={e=>setQuery(e.target.value)}
           placeholder={view==='Markets'?'Metro or state':'Search screens'} aria-label="Search property"/></label>
@@ -95,9 +105,9 @@ export function RealEstateExplore({ metros, mapMetrosLite, cityIndex, generatedA
         </select>}
       </div>
       <h2>{view==='Markets'?'Metro areas':'Investor screens'} <small>{count}</small></h2>
-      <p className="sw-sub">{view==='Markets'?'Prices are averages of ZIP-level medians.':((publicPreview?'':'Preview up to '+FREE_SAMPLE_ROWS+' rows free. ')+'Rent assumes 0.7% of price per month. Yields are illustrative.')}</p>
+      <p className="sw-sub">{view==='Markets'?'Average of ZIP medians. Bars scale to the highest metro price. Rent assumes 0.7% of price per month.':((publicPreview?'':'Preview up to '+FREE_SAMPLE_ROWS+' rows free. ')+'Rent assumes 0.7% of price per month. Yields are illustrative.')}</p>
       {!count&&<div className="sw-empty">No matches. <button onClick={()=>setQuery('')}>Clear search</button></div>}
-      <div className={view==='Markets'?'sw-list sw-metros':'sw-list'}>{view==='Markets'?sorted.map(m=><MetroCard metro={m} key={m.slug}/>):filteredScreens.map(screen=><ScreenCard key={screen.id} screen={screen}/>)}</div>
+      <div className={view==='Markets'?'estate-grid':'sw-list'}>{view==='Markets'?sorted.map(m=><MetroCard metro={m} key={m.slug} peak={peak} chosen={compare.includes(m.slug)} toggle={()=>setCompare(old=>old.includes(m.slug)?old.filter(id=>id!==m.slug):[...old,m.slug].slice(-3))}/>):filteredScreens.map(screen=><ScreenCard key={screen.id} screen={screen}/>)}</div>
     </>}
     <details className="sw-guide"><summary>Data and coverage</summary>
       <p>Rent is estimated at 0.7% of sale price per month. Verify rents independently. <a href={source} target="_blank" rel="noopener noreferrer">Redfin source</a></p>
@@ -108,7 +118,7 @@ export function RealEstateExplore({ metros, mapMetrosLite, cityIndex, generatedA
 
 export function MetroDetailView({ metro }: { metro: MetroSummary }) {
   return (
-    <div className="finance-explore">
+    <div className="finance-explore estate-detail">
       <div className="finance-explore-hero">
         <h1 className="text-xl font-semibold text-[var(--v-fg)]">{metro.name}</h1>
         <p className="mt-1 text-sm text-[var(--v-fg-3)]">
@@ -117,6 +127,10 @@ export function MetroDetailView({ metro }: { metro: MetroSummary }) {
         </p>
       </div>
 
+      <div className="estate-tools">
+        <Link href={'/real-estate/map?metro='+metro.slug}><MapPinned/>Map this metro</Link>
+        <Link href={'/real-estate/deal-analyzer?price='+(metro.medianSalePrice??'')+'&rent='+(metro.medianRent??'')}><Calculator/>Analyze a deal</Link>
+      </div>
       <p className="sw-sub">Select a ZIP for details. Monthly rent assumes 0.7% of sale price.</p><div className="sw-metro rounded-xl border border-[var(--v-border)]">
         <table className="finance-screen-table w-full min-w-[720px] text-sm">
           <thead>
@@ -157,7 +171,7 @@ export function MetroDetailView({ metro }: { metro: MetroSummary }) {
 
 export function ZipDetailView({ zip }: { zip: import('@/lib/real-estate-market/types').ZipMarketRow }) {
   return (
-    <div className="finance-explore">
+    <div className="finance-explore estate-detail">
       <div className="finance-explore-hero">
         <h1 className="text-xl font-semibold text-[var(--v-fg)]">
           {zip.city ? `${zip.city}, ${zip.stateCode}` : `ZIP ${zip.zip}`}

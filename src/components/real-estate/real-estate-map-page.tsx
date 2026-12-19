@@ -42,16 +42,11 @@ function RealEstateMapPageInner({ metros }: Props) {
     <div className="finance-shell re-map-page">
       <WorkspacePageHeader theme={theme} onToggleTheme={toggleTheme} backHref="/real-estate" />
       <main className="finance-main re-map-main">
-        <section className="re-map-panel">
+        <section className="re-map-panel finance-scroll">
           <header className="re-map-header">
             <h1 className="text-xl font-semibold text-[var(--v-fg)]">Market map</h1>
-            <p className="mt-1 max-w-2xl text-sm text-[var(--v-fg-3)]">
-              Explore 30 US metros on an interactive map. Search by city, click a metro to drill into ZIP-level deal
-              scores, prices, and yields — synced with Sweep&apos;s Redfin seed data.
-            </p>
-            <Link href="/real-estate" className="mt-2 inline-block text-xs text-[var(--v-fg-4)] underline-offset-2 hover:underline">
-              ← Back to real estate hub
-            </Link>
+            <p>Explore {metros.length} US metros. Choose a market to see its ZIP codes.</p>
+            <Link href="/real-estate" className="estate-back">All markets</Link>
           </header>
           {MapComponent ? (
             <MapComponent metros={metros} theme={theme} variant="full" initialMetroSlug={initialMetroSlug} />
