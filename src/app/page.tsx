@@ -183,7 +183,7 @@ function useVoiceInput(onTranscript: (t: string) => void) {
     setIsListening(true);
   }, [isListening, onTranscript]);
 
-  return { isListening, toggle };
+  return { isListening, toggle, recRefForPage:recRef };
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -535,7 +535,7 @@ function Chat({
   const onVoiceTranscript = useCallback((text: string) => {
     setInput(t => (t ? `${t} ${text}` : text));
   }, []);
-  const { isListening, toggle: toggleVoice } = useVoiceInput(onVoiceTranscript);
+  const { isListening, toggle: toggleVoice, recRefForPage } = useVoiceInput(onVoiceTranscript);
 
   const persistConversation = useCallback(() => {
     if (messages.length === 0) return;
@@ -701,6 +701,7 @@ function Chat({
   const latestDashboardMessage = getLatestDashboardMessage(messages);
   const workspace=useWorkspace();
   const chatting=workspace==='#ask';
+  useEffect(()=>{if(!chatting)return;return ()=>{const rec=recRefForPage.current;if(rec)rec.abort()}},[chatting,recRefForPage]);
   const inThread=chatting && messages.length>0;
   useEffect(()=>{mainRef.current?.scrollTo(0,0);if(!chatting)setShowDashboard(false)},[workspace,chatting]);
   const openThread=(id:string)=>{window.location.hash='ask';onSelectConv(id)};

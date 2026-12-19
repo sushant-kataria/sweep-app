@@ -248,9 +248,9 @@ html.dark{--sw-ink:#f8f7f2;--sw-bg:#131412;--sw-panel:#242522;--sw-border:#383a3
 .sw-tile:before{position:absolute;content:'';top:0;left:0;width:100%;height:100%;opacity:var(--power);z-index:-1}
 .sw-tile.positive:before{background:#3cc692}.sw-tile.negative:before{background:#f36b75}
 .dark .sw-tile.positive:before{background:#16845b}.dark .sw-tile.negative:before{background:#a53646}
-.sw-history,.sw-filter{display:flex;width:100%;padding:18px 0;align-items:center;justify-content:space-between;border-bottom:1px solid var(--sw-border);text-align:left}
+.sw-history,.sw-history-filter{display:flex;width:100%;padding:18px 0;align-items:center;justify-content:space-between;border-bottom:1px solid var(--sw-border);text-align:left}
 .sw-history strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:12px}
-.sw-filter{padding:12px 18px;border-radius:26px;background:var(--sw-panel);font-size:16px;border:0}
+.sw-history-filter{padding:12px 18px;border-radius:26px;color:var(--sw-ink);background:var(--sw-panel);font-size:16px;border:0}
 .sw-ask{max-width:740px;margin:8vh auto}
 .sw-ask h1{margin:10px 0 28px}
 .sw-prompts button{margin:10px 6px 0 0;font-size:14px;text-align:left}

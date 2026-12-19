@@ -91,7 +91,7 @@ export function HomeLanding({view='',conversations=[],onSelect}:{view?:string;co
     <h1>Library</h1>
     <a href="/finance" className="sw-banner"><Ribbon/><strong>Financial reports</strong><span>Open report builder ↗</span></a>
     <div className="sw-heading"><h2>Recent conversations</h2><small>On this device</small></div>
-    {!!conversations.length&&<input className="sw-filter" aria-label="Search conversations" placeholder="Search conversations" value={query} onChange={e=>setQuery(e.target.value)}/>}
+    {!!conversations.length&&<input className="sw-history-filter" aria-label="Search conversations" placeholder="Search conversations" value={query} onChange={e=>setQuery(e.target.value)}/>}
     {recent.map(c=><button className="sw-history" key={c.id} onClick={()=>onSelect?.(c.id)}><strong>{c.title}</strong><small>{new Date(c.updatedAt).toLocaleDateString()}</small></button>)}
     {!recent.length&&<p className="sw-note">{query?'No matching conversations.':'Your recent chats will appear here. '}<a href="/#ask">Open Sweep AI ↗</a></p>}
     </div>;
