@@ -3,9 +3,9 @@ import { fetchFinnhubQuote, fetchYahooMarketSnapshot } from './market-yahoo';
 import { getTurso, isTursoConfigured } from './turso';
 
 const CACHE_TTL_MS: Record<MarketRange, number> = {
-  '6mo': 60 * 60 * 1000,
-  '1y': 60 * 60 * 1000,
-  '5y': 6 * 60 * 60 * 1000,
+  '6mo': 5 * 60 * 1000,
+  '1y': 5 * 60 * 1000,
+  '5y': 5 * 60 * 1000,
 };
 
 export async function ensureMarketCacheTable(): Promise<void> {
@@ -24,7 +24,7 @@ export async function ensureMarketCacheTable(): Promise<void> {
 }
 
 function cacheKey(ticker: string, range: MarketRange) {
-  return `${ticker.toUpperCase()}:${range}`;
+  return `v2:${ticker.toUpperCase()}:${range}`;
 }
 
 export async function getCachedMarketSnapshot(
@@ -88,7 +88,7 @@ export async function getMarketSnapshot(ticker: string, range: MarketRange = '1y
 
   let snapshot = await fetchYahooMarketSnapshot(normalized, range);
 
-  const finnhub = await fetchFinnhubQuote(normalized);
+  const finnhub = await fetchFinnhubQuote(normalized).catch(() => null);
   if (finnhub) {
     snapshot = {
       ...snapshot,
@@ -103,3 +103,4 @@ export async function getMarketSnapshot(ticker: string, range: MarketRange = '1y
   await setCachedMarketSnapshot(snapshot);
   return snapshot;
 }
+

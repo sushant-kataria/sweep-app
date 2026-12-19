@@ -34,7 +34,8 @@ export function useMarketSnapshot(ticker: string, range: MarketRange) {
     };
   }, [ticker, range]);
 
-  const displaySnapshot = snapshot?.range === range ? snapshot : null;
+  const displaySnapshot = snapshot?.range === range && snapshot.ticker === ticker.toUpperCase() ? snapshot : null;
 
   return { snapshot, displaySnapshot, loading, error };
 }
+
