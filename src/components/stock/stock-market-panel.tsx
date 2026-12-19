@@ -69,6 +69,9 @@ function Graph({bars,peer,name,other,period,candles,average}:{
   });
   const sma = average && !peer ? rows.slice(19).map((_,i)=>rows.slice(i,i+20).reduce((s,b)=>s+b.c,0)/20) : [];
   const movement = pct(item.c,first);
+  const low = Math.min(...rows.map(row=>row.l));
+  const high = Math.max(...rows.map(row=>row.h));
+  const pos = high===low ? 50 : Math.min(100,Math.max(0,(item.c-low)*100/(high-low)));
   return <>
     <div className={'sq-read'+(cursor!=null || peer || candles || average ? ' sq-inspect' : '')}>
       <b>{date(idx,true)} ET</b>
@@ -118,6 +121,13 @@ function Graph({bars,peer,name,other,period,candles,average}:{
       {peer && <i style={{left:x(idx)/10+'%',top:y(comparison[idx])/3+'%',background:'var(--blue)'}}/>}
     </div>
     <div className="sq-axis">{[0,.25,.5,.75,1].map(v=><span key={v}>{date(Math.round(last*v))}</span>)}</div>
+    <section className="range-story" aria-label="Selected price range">
+      <div className="range-story-top"><span>{periods[period]} range · {name}</span>
+        <strong style={{color:movement>=0?green:red}}>{signed(movement)}%</strong></div>
+      <div className="range-rail" aria-hidden><i style={{left:pos+'%'}}/></div>
+      <div className="range-extremes"><span>Low <b>{fmt(low)}</b></span><span>High <b>{fmt(high)}</b></span></div>
+      <p>{cursor==null?'Last close':date(idx,true)} · {fmt(item.c)} · Change from first close</p>
+    </section>
     <div className="sq-caption sq-source">{peer?'Relative price change from first shared bar':'From first close'} · {name} volume · ET</div>
   </>;
 }
@@ -178,7 +188,7 @@ export function StockMarketPanel({ticker,companyName,onSnapshot}:Props){
       </div>
     </div>
     {failure ? <div className="sq-empty" role="alert">{failure} <button onClick={()=>setRetry(retry+1)}>Retry</button></div>
-    : !chart || (other && !peer) ? <div className="sq-empty" role="status">Loading {periods[period]} chart…</div>
+    : !chart || (other && !peer) ? <div className="sq-empty" role="status"><div className="sq-chart-pulse" aria-hidden />Loading {periods[period]} chart…</div>
     : <Graph key={period+other} bars={chart.bars} name={ticker} peer={peer?.bars} other={other} period={period} average={average} candles={candles}/>}
     {q && <h2 className="sq-heading">Key statistics</h2>}
     {q && <div className="sq-facts">

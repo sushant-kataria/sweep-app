@@ -1,6 +1,7 @@
 'use client';
 
 import {useState,useRef,useEffect} from 'react';
+import {ChartNoAxesColumn, ShieldCheck, CircleAlert} from 'lucide-react';
 import type { FinancialTable, StockKeyMetric, StockProsCons, StockDocumentLink, GrowthStat } from '@/lib/stock-screener-types';
 
 function formatCell(value: number | null, unit: string): string {
@@ -23,6 +24,44 @@ export function StockKeyMetricsGrid({ metrics }: { metrics: StockKeyMetric[] }) 
       ))}
     </div>
   );
+}
+
+function AnnualStory({table}:{table:FinancialTable}){
+  const [selected,pick]=useState(0);
+  const [cursor,inspect]=useState<number>();
+  const options=table.rows.filter(row=>row.values.some(v=>v!=null && Number.isFinite(v)));
+  const row=options[selected]??options[0];
+  if(!row)return null;
+  const values=table.periods.map((p,i)=>({date:p.end,value:row.values[i]}))
+    .filter((v):v is {date:string;value:number}=>Boolean(v.date)&&v.value!=null&&Number.isFinite(v.value))
+    .sort((a,b)=>a.date.localeCompare(b.date)).slice(-6);
+  if(values.length<2)return null;
+  const last=values.length-1;
+  const index=Math.min(cursor??last,last);
+  const current=values[index];
+  const max=Math.max(0,...values.map(v=>v.value));
+  const min=Math.min(0,...values.map(v=>v.value));
+  const scale=max-min||1;
+  const zero=-min/scale*100;
+  const label=(date:string)=>new Date(date+'T00:00:00Z').toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric',timeZone:'UTC'});
+  return <section className="annual-story" aria-label="Annual performance">
+    <div className="annual-copy">
+      <h3><ChartNoAxesColumn size={19}/>Annual trends</h3>
+      <select aria-label="Financial metric" value={selected} onChange={e=>{pick(+e.target.value);inspect(undefined)}}>
+        {options.map((r,i)=><option key={r.label} value={i}>{r.label}</option>)}
+      </select>
+      <div aria-live="polite"><strong>{formatCell(current.value,table.unit)}</strong>
+        <span>{table.unit} · {label(current.date)}</span></div>
+    </div>
+    <div className="annual-bars">
+      {values.map((v,i)=><button key={v.date+'-'+i} aria-pressed={i===index}
+        aria-label={label(v.date)+', '+row.label+' '+formatCell(v.value,table.unit)}
+        onClick={()=>inspect(i)}>
+        <span><i style={{bottom:(v.value<0?zero+v.value/scale*100:zero)+'%',height:Math.abs(v.value)/scale*100+'%',background:v.value<0?'var(--sw-down)':'var(--sw-up)'}}/></span>
+        <small>{v.date.slice(0,4)}</small>
+      </button>)}
+    </div>
+  </section>
 }
 
 export function StockFinancialTable({ table }: { table: FinancialTable }) {
@@ -61,6 +100,7 @@ export function StockFinancialTable({ table }: { table: FinancialTable }) {
         <h2 className="stock-section-title">{table.title}</h2>
         {table.subtitle && <p className="stock-section-subtitle">{table.subtitle}</p>}
       </div>
+      {section==='profit-loss'&&<AnnualStory table={table}/>}
       <div className="period-view" ref={box}>
         {total>size && <div className="period-controls">
           <button disabled={!start} onClick={()=>move(total-start)}>Earlier</button>
@@ -115,7 +155,7 @@ export function StockProsConsPanel({ prosCons }: { prosCons: StockProsCons }) {
   return (
     <div className="stock-pros-cons">
       <div className="stock-pros-cons-col stock-pros-cons-col--pro">
-        <h3 className="stock-pros-cons-title">Pros</h3>
+        <h3 className="stock-pros-cons-title"><ShieldCheck size={18}/>Strengths</h3>
         <ul>
           {prosCons.pros.map((item) => (
             <li key={item}>{item}</li>
@@ -123,7 +163,7 @@ export function StockProsConsPanel({ prosCons }: { prosCons: StockProsCons }) {
         </ul>
       </div>
       <div className="stock-pros-cons-col stock-pros-cons-col--con">
-        <h3 className="stock-pros-cons-title">Cons</h3>
+        <h3 className="stock-pros-cons-title"><CircleAlert size={18}/>Risks</h3>
         <ul>
           {prosCons.cons.map((item) => (
             <li key={item}>{item}</li>
@@ -171,6 +211,7 @@ export const STOCK_SECTIONS = [
   { id: 'cash-flow', label: 'Cash Flow' },
   { id: 'ratios', label: 'Ratios' },
   { id: 'documents', label: 'Documents' },
+  { id: 'analysis', label: 'Research' },
 ] as const;
 
 function sectionId(title: string): string {

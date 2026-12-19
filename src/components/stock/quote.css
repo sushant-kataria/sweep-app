@@ -175,3 +175,78 @@
  .stock-app .sq-facts{border:0;border-radius:20px;padding:22px;background:var(--sw-panel);font-size:13px;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));gap:20px}
  .stock-app .sq-facts strong{display:block;font-size:20px;margin-top:4px}
 }
+
+/* Quote and report reading views */
+.stock-app .stock-screener-view{container:equity / inline-size}
+.stock-app .stock-screener-view section[id]{scroll-margin-block-start:112px}
+.stock-app .stock-section-nav{gap:4px}
+.stock-app .stock-section-nav-link{font-size:13px;padding:9px 11px}
+.stock-app .stock-section-nav-link:is(:focus-visible,:hover),.stock-app .stock-section-nav-link--active{background:var(--sw-panel)}
+.stock-app .sq-top button{color:var(--sw-ink);background:var(--sw-panel);font-weight:550}
+.stock-app .sq-top button[aria-pressed=true]{color:var(--sw-bg);background:var(--sw-ink)}
+.stock-app .sq .sq-price b{font-weight:550;font-size:15px;letter-spacing:-.02em}
+.stock-app .sq-price strong{font-variant-numeric:tabular-nums}
+.stock-app .sq .sq-tools{border:0;gap:10px}
+.stock-app .sq .sq-plot{border-radius:18px}
+.stock-app .sq .sq-plot i{width:11px;height:11px}
+.stock-app .sq .sq-plot:focus-visible{outline:2px solid var(--sw-dim);outline-offset:2px}
+.range-story{order:5;margin:16px 0 5px;background:linear-gradient(117deg,color-mix(in srgb,var(--sw-up) 8%,var(--sw-bg)),var(--sw-panel));border-radius:20px;padding:18px 21px;font-size:14px;font-variant-numeric:tabular-nums}
+.range-story-top,.range-extremes{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.range-story-top{font-size:16px;letter-spacing:-.025em;font-weight:550}
+.range-story-top strong{font-weight:600}
+.range-rail{height:7px;margin:18px 7px 12px;border-radius:20px;background:linear-gradient(90deg,color-mix(in srgb,var(--sw-down) 44%,var(--sw-panel)),var(--sw-border),var(--sw-up));position:relative}
+.range-rail i{position:absolute;top:50%;width:16px;height:16px;border:3px solid var(--sw-bg);background:var(--sw-ink);border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 1px 6px #0003}
+.range-story p,.range-extremes{font-size:12px;color:var(--sw-dim)}
+.range-extremes b{font-size:14px;color:var(--sw-ink);font-weight:550;margin-left:3px}
+.range-story p{margin-top:12px}
+.stock-app .sq .sq-facts{padding:0;border:0;background:none;gap:10px}
+.stock-app .sq-facts>div,.stock-app .stock-key-metric,.stock-app .stock-growth-card{background:var(--sw-panel);border:0;padding:16px;border-radius:18px;overflow-wrap:anywhere}
+.stock-app .sq-facts strong,.stock-app .stock-key-metric-value,.stock-app .stock-growth-value{font-size:clamp(17px,1.6vw,22px);font-weight:580;letter-spacing:-.04em;line-height:1.3;margin-top:6px;color:var(--sw-ink)}
+.stock-app .stock-key-metric-label,.stock-app .stock-growth-label{font-size:12px;text-transform:none;letter-spacing:0;line-height:1.4;color:var(--sw-dim)}
+.stock-app .stock-key-metrics,.stock-app .stock-growth-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(149px,100%),1fr));gap:10px}
+.stock-app .stock-section-title,.stock-app .sq-heading{font-size:clamp(21px,2vw,26px);font-weight:600;line-height:1.2;margin:24px 0 12px}
+.stock-app .stock-financial-section{border:none;padding-block:4px}
+.stock-app .stock-section-subtitle{color:var(--sw-dim);font-size:13px}
+.stock-app .stock-about p{font-size:15px;line-height:1.65;max-width:78ch}
+.stock-app .stock-pros-cons-col{background:var(--sw-panel);border:0;border-radius:22px;padding:21px;color:var(--sw-ink);font-size:14px;line-height:1.55}
+.stock-app .stock-pros-cons-title,.annual-copy h3{display:flex;align-items:center;gap:8px;font-size:17px;letter-spacing:-.025em;font-weight:600;text-transform:none;margin-bottom:12px;color:var(--sw-ink)}
+.stock-app .stock-pros-cons-col--pro svg,.annual-copy svg{color:var(--sw-up)}
+.stock-app .stock-pros-cons-col--con svg{color:var(--sw-down)}
+.stock-app .stock-pros-cons-col li+li{margin-top:9px;padding-top:9px;border-top:1px solid var(--sw-border)}
+.stock-app #peers>div:has(.sw-peers){border:0;background:none;padding:0;color:var(--sw-ink)}
+.stock-app .sw-peers{border-radius:18px}
+.stock-app .stock-document-link{display:inline-flex;align-items:center;padding:10px 16px;border-radius:18px;background:var(--sw-panel);font-weight:500;color:var(--sw-ink);text-decoration:none}
+.stock-app .annual-story{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.65fr);gap:25px;background:linear-gradient(135deg,var(--sw-panel),color-mix(in srgb,var(--sw-up) 9%,var(--sw-bg)));border-radius:22px;padding:24px;margin:18px 0}
+.annual-copy select{width:100%;max-width:250px;font-size:14px;border:0;padding:10px 12px;background:var(--sw-bg);color:var(--sw-ink);border-radius:22px;cursor:pointer}
+.annual-copy strong,.annual-copy span{display:block}
+.annual-copy strong{font-size:30px;letter-spacing:-.05em;line-height:1.1;font-weight:600;margin:16px 0 4px}
+.annual-copy span{font-size:12px;color:var(--sw-dim)}
+.annual-bars{display:flex;gap:6px;min-width:0;align-items:stretch}
+.annual-bars button{display:flex;flex:1 1 0;flex-direction:column;align-items:center;gap:8px;min-width:0;border-radius:12px;padding:6px 0;font-size:13px;color:var(--sw-dim)}
+.annual-bars button span{flex:1;position:relative;min-height:100px;width:70%;max-width:50px}
+.annual-bars i{position:absolute;left:0;right:0;border-radius:6px;opacity:.35}
+.annual-bars button:is([aria-pressed=true],:hover) i{opacity:1}
+.annual-bars button[aria-pressed=true]{font-weight:650;color:var(--sw-ink)}
+.sq-chart-pulse{height:100px;width:100%;border-radius:20px;background:linear-gradient(115deg,var(--sw-panel),var(--sw-border),var(--sw-panel));background-size:200% 100%}
+@container equity (min-width:860px){
+ .stock-app .sq{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(252px,1fr);gap:10px 30px;align-items:center}
+ .stock-app .sq>*{grid-column:1/-1;min-width:0}
+ .stock-app .sq .range-story{grid-column:1;grid-row:auto;order:6;margin:0;align-self:stretch;display:grid;align-content:center;padding:24px}
+ .stock-app .sq .sq-facts{grid-column:2;order:6;grid-template-columns:1fr 1fr;margin:0}
+ .stock-app .sq .sq-heading{order:5;margin:10px 0 6px}
+ .stock-app .sq>a{order:8;justify-self:start}
+ .stock-app .sq .sq-source{order:4}
+}
+@container equity (max-width:660px){
+ .stock-app .annual-story{grid-template-columns:1fr;gap:12px;padding:17px}
+ .stock-app .stock-key-metrics,.stock-app .stock-growth-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .stock-app .sq-facts>div,.stock-app .stock-key-metric,.stock-app .stock-growth-card{padding:14px}
+ .stock-app .range-story{padding:16px}
+ .annual-bars{gap:2px}
+ .stock-app .stock-pros-cons-col{padding:17px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .annual-bars i{transition:height .3s ease,opacity .2s ease}
+ .sq-chart-pulse{animation:quote-pulse 1.4s ease-in-out infinite alternate}
+ @keyframes quote-pulse{to{background-position:100% 0}}
+}

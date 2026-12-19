@@ -254,7 +254,7 @@ html.dark{--sw-ink:#f8f7f2;--sw-bg:#131412;--sw-panel:#242522;--sw-border:#383a3
 .sw-ask{max-width:740px;margin:8vh auto}
 .sw-ask h1{margin:10px 0 28px}
 .sw-prompts button{margin:10px 6px 0 0;font-size:14px;text-align:left}
-.sw-home :focus-visible,.sw-topnav a:focus-visible,.sw-dock a:focus-visible{outline:2px solid var(--sw-up);outline-offset:2px}
+.sw-home :focus-visible:not(.grok-composer-input),.sw-topnav a:focus-visible,.sw-dock a:focus-visible{outline:2px solid var(--sw-up);outline-offset:2px}
 @media(min-width:768px) and (max-width:1020px){.sw-topnav a{padding:0 7px;font-size:13px}}
 @media(max-width:767px){
 .sw-dock{left:0;right:0;background:var(--sw-bg);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)}
@@ -640,3 +640,10 @@ body .period-view .stock-table tbody tr.stock-table-row--highlight td{background
 body :is(.finance-shell,.sw-root) :is(pre,pre code){white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%}
 body :is(.finance-shell,.sw-root) :is(.grok-assistant-block,.finance-chat-turn,.company-search,.finance-report-view,.stock-financial-section){min-width:0;max-width:100%;overflow-wrap:anywhere}
 body .finance-shell .screen-results-query,.finance-shell .screen-results-query label{min-width:0}
+
+/* A single rounded focus treatment for the complete chat control. */
+body .grok-composer .grok-composer-input:focus,body .grok-composer .grok-composer-input:focus-visible{
+  outline:none!important;box-shadow:none!important;border-color:transparent!important
+}
+body .grok-composer:has(.grok-composer-input:focus){outline:none;border-radius:24px;box-shadow:0 0 0 2px color-mix(in srgb,var(--sw-ink) 26%,transparent)!important}
+body .grok-composer:has(.grok-composer-input:focus-visible){box-shadow:0 0 0 2px color-mix(in srgb,var(--sw-ink) 42%,transparent)!important}
