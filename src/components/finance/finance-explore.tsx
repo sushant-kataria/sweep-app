@@ -73,7 +73,7 @@ export function FinanceExplore({ onSelectTicker, onSelectCompany }: Props) {
     <div className="sw-space screens-hub">
       <h1>Stock screens</h1>
       <p className="sw-sub">Compare stocks, save strategies and explore sectors.</p>
-      {view==='Strategies'&&!screenQuery&&category==='all'&&filter==='All'&&<MarketSpotlight/>}
+      {view==='Strategies'&&<MarketSpotlight/>}
       <div className="sw-segments" role="group" aria-label="Browse by">
         {['Strategies','Sectors','Company'].map(v=><button type="button" key={v} aria-pressed={view===v}
           onClick={()=>{setView(v);setScreenQuery('');setCategory('all')}}>{v}</button>)}

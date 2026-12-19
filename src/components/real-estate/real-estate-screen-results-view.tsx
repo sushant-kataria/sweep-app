@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { Download, Loader2 } from 'lucide-react';
-import { FreeSampleBadge, FreeSampleBanner, FreeSampleTableFooter } from '@/components/auth/free-sample-banner';
+import { FreeSampleBadge, FreeSampleBanner } from '@/components/auth/free-sample-banner';
 import { WorkspacePageHeader } from '@/components/workspace/workspace-page-header';
 import { useSweepTheme } from '@/hooks/use-sweep-theme';
 import { formatDom, formatPct, formatUsd, formatYield } from '@/lib/real-estate-market/format';
@@ -142,48 +142,15 @@ export function RealEstateScreenResultsView({ screenId, backHref = '/real-estate
                 )
               )}
 
-              <div className="overflow-x-auto rounded-xl border border-[var(--v-border)]">
-                <table className="sw-results finance-screen-table w-full min-w-[800px] text-sm">
-                  <thead>
-                    <tr>
-                      <th>S.No.</th>
-                      {payload.columns.map((col) => (
-                        <th key={col.id} className={col.align === 'right' ? 'text-right' : 'text-left'}>
-                          {col.label}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {payload.rows.map((row, index) => (
-                      <tr key={`${row.zip}-${index}`}>
-                        <td>{(payload.page - 1) * payload.limit + index + 1}</td>
-                        {payload.columns.map((col) => (
-                          <td data-label={col.label} key={col.id} className={col.align === 'right' ? 'text-right' : 'text-left'}>
-                            {col.id === 'zip' ? (
-                              <Link
-                                href={`/real-estate/zip/${row.zip}`}
-                                className="font-medium underline-offset-2 hover:underline"
-                              >
-                                {row.zip}
-                              </Link>
-                            ) : (
-                              cellValue(row, col.id)
-                            )}
-                          </td>
-                        ))}
-                      </tr>
-                    ))}
-                  </tbody>
-                  {payload.preview && payload.samplePreview && (
-                    <FreeSampleTableFooter
-                      preview={payload.samplePreview}
-                      colSpan={1 + payload.columns.length}
-                    />
-                  )}
-                </table>
+              <div className="br-grid">
+                {payload.rows.map((row,index)=><Link key={row.zip} className="br-card br-zip" href={'/real-estate/zip/'+row.zip}>
+                  <div className="br-head"><div><h2>{row.zip}</h2><span>{row.city || row.metro}</span></div>
+                    <small>#{(payload.page-1)*payload.limit+index+1}</small>
+                  </div>
+                  <dl>{payload.columns.filter(col=>col.id!=='zip'&&col.id!=='city').map(col=>
+                    <div key={col.id}><dt>{col.label}</dt><dd>{cellValue(row,col.id)}</dd></div>)}</dl>
+                </Link>)}
               </div>
-
               {!payload.preview && (
               <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
                 <p className="text-[var(--v-fg-4)]">
