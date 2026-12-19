@@ -2,13 +2,12 @@ import { NextResponse } from 'next/server';
 
 import { analyzeDeal } from '@/lib/real-estate-market/deal';
 import { getMortgageRate } from '@/lib/real-estate-market/mortgage-rate';
-import { requireProUserApi } from '@/lib/sweep-auth';
+import { canUseProFeatures } from '@/lib/sweep-auth';
 
 export const runtime = 'nodejs';
 
 export async function POST(req: Request) {
-  const user = await requireProUserApi();
-  if (!user) {
+  if (!(await canUseProFeatures())) {
     return NextResponse.json({ error: 'Pro subscription required for deal analyzer.' }, { status: 402 });
   }
 

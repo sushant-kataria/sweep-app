@@ -1,5 +1,6 @@
 'use client';
 
+import { publicPreview } from '@/lib/public-preview';
 import { useCallback, useEffect, useState } from 'react';
 
 export type SubscriptionState = {
@@ -40,4 +41,10 @@ export function useSubscription(): SubscriptionState {
   }, [refresh]);
 
   return { loading, signedIn, pro, email, subscriptionStatus, refresh };
+}
+
+// Keep pricing and billing on the actual subscription state.
+export function useFeatureAccess() {
+  const { loading, signedIn, pro } = useSubscription();
+  return { loading: !publicPreview && loading, signedIn, pro: publicPreview || pro };
 }

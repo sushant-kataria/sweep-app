@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 
 import { getCompanyByTicker } from '@/lib/companies-db';
 import { buildEdgarFinanceSession, buildPreloadedFinanceSession } from '@/lib/finance-session';
-import { requireProUserApi } from '@/lib/sweep-auth';
+import { canUseProFeatures } from '@/lib/sweep-auth';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
@@ -26,8 +26,7 @@ export async function GET(req: Request, context: RouteContext) {
     }
 
     if (!preloaded) {
-      const proUser = await requireProUserApi();
-      if (!proUser) {
+      if (!(await canUseProFeatures())) {
         return NextResponse.json(
           {
             error: 'Pro required for live SEC balance sheets. Free tier includes Top 25 preloaded demos.',

@@ -5,7 +5,7 @@ import { useRef, useState } from 'react';
 import { useAuth } from '@workos-inc/authkit-nextjs/components';
 import { FileSpreadsheet, Link2, Loader2, Upload } from 'lucide-react';
 import { CompanySearch } from '@/components/finance/company-search';
-import { useSubscription } from '@/hooks/use-subscription';
+import { useFeatureAccess } from '@/hooks/use-subscription';
 import type { CompanySearchResult } from '@/lib/company-types';
 import { getDefaultPeriod, getPeriodsForTicker, hasPreloadedReport } from '@/lib/finance-data';
 import { buildPreloadedFinanceSession } from '@/lib/finance-session';
@@ -29,7 +29,7 @@ const STEPS = ['Reading document', 'Extracting balance sheet', 'Computing metric
 
 export function FinanceBuilder({ onSession, onError }: Props) {
   const { user } = useAuth();
-  const { pro } = useSubscription();
+  const { pro } = useFeatureAccess();
   const [tab, setTab] = useState<SourceTab>('demo');
   const [selectedCompany, setSelectedCompany] = useState<CompanySearchResult | null>(DEFAULT_COMPANY);
   const ticker = selectedCompany?.ticker ?? '';
@@ -150,7 +150,7 @@ const SEC_STEPS = ['Looking up SEC filer', 'Fetching XBRL from EDGAR', 'Building
   };
 
   const requirePro = () => {
-    if (!user) {
+    if (!user && !pro) {
       onError('Sign in required, then upgrade to Pro for uploads and annual report links.');
       return false;
     }

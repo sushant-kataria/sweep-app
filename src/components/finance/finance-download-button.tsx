@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 import { Download, Loader2 } from 'lucide-react';
-import { useSubscription } from '@/hooks/use-subscription';
+import { useFeatureAccess } from '@/hooks/use-subscription';
 import { downloadFinanceReportPdf } from '@/lib/finance-report-pdf';
 import type { FinanceSession } from '@/lib/finance-types';
 
@@ -26,7 +26,7 @@ async function startCheckout(returnPath: string) {
 
 export function FinanceDownloadButton({ session }: { session: FinanceSession }) {
   const pathname = usePathname();
-  const { loading, pro, signedIn } = useSubscription();
+  const { loading, pro, signedIn } = useFeatureAccess();
   const [busy, setBusy] = useState(false);
 
   const handleDownload = async () => {

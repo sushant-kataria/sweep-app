@@ -1,3 +1,4 @@
+import { publicPreview } from '@/lib/public-preview';
 import { withAuth } from '@workos-inc/authkit-nextjs';
 import { redirect } from 'next/navigation';
 import type { User } from '@workos-inc/node';
@@ -41,4 +42,8 @@ export async function requireProUserApi(): Promise<User | null> {
 
 export async function requireSignedInApi(): Promise<User | null> {
   return getSweepUser();
+}
+
+export async function canUseProFeatures(): Promise<boolean> {
+  return publicPreview || Boolean(await requireProUserApi());
 }

@@ -6,7 +6,7 @@ import { Suspense, useEffect, useMemo, useState } from 'react';
 import { Eye, Loader2 } from 'lucide-react';
 import { ProGate } from '@/components/auth/pro-gate';
 import { WorkspacePageHeader } from '@/components/workspace/workspace-page-header';
-import { useSubscription } from '@/hooks/use-subscription';
+import { useFeatureAccess } from '@/hooks/use-subscription';
 import { useSweepTheme } from '@/hooks/use-sweep-theme';
 import { analyzeDeal } from '@/lib/real-estate-market/deal';
 import { formatUsd, formatYield } from '@/lib/real-estate-market/format';
@@ -185,7 +185,7 @@ function DealAnalyzerForm() {
 
 function DealAnalyzerPageContent() {
   const { theme, toggleTheme } = useSweepTheme();
-  const { pro, loading } = useSubscription();
+  const { pro, loading } = useFeatureAccess();
 
   return (
     <div className="finance-shell">

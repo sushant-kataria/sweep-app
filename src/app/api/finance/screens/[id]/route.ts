@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 
 import { runScreenResults } from '@/lib/stock-screen-engine';
 import { applyFreeSampleLimit } from '@/lib/free-tier-limits';
-import { requireProUserApi } from '@/lib/sweep-auth';
+import { canUseProFeatures } from '@/lib/sweep-auth';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
@@ -18,8 +18,7 @@ export async function GET(req: Request, context: RouteContext) {
 
   try {
     const result = await runScreenResults(id, { page, limit, query });
-    const proUser = await requireProUserApi();
-    if (!proUser) {
+    if (!(await canUseProFeatures())) {
       return NextResponse.json(applyFreeSampleLimit(result));
     }
     return NextResponse.json(result);

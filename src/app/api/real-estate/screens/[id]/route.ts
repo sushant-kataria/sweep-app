@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 
 import { runRealEstateScreen } from '@/lib/real-estate-market/engine';
 import { applyFreeRealEstateSampleLimit } from '@/lib/free-tier-limits';
-import { requireProUserApi } from '@/lib/sweep-auth';
+import { canUseProFeatures } from '@/lib/sweep-auth';
 
 export const runtime = 'nodejs';
 
@@ -16,8 +16,7 @@ export async function GET(req: Request, context: RouteContext) {
 
   try {
     const result = await runRealEstateScreen(id, { page, limit });
-    const proUser = await requireProUserApi();
-    if (!proUser) {
+    if (!(await canUseProFeatures())) {
       return NextResponse.json(applyFreeRealEstateSampleLimit(result));
     }
     return NextResponse.json(result);

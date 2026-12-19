@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
-import { useSubscription } from '@/hooks/use-subscription';
+import { useFeatureAccess } from '@/hooks/use-subscription';
 
 type Props = {
   children: React.ReactNode;
@@ -28,7 +28,7 @@ async function startCheckout(returnPath: string) {
 
 export function ProGate({ children, feature = 'This feature' }: Props) {
   const pathname = usePathname();
-  const { loading, signedIn, pro } = useSubscription();
+  const { loading, signedIn, pro } = useFeatureAccess();
 
   if (loading) {
     return (
@@ -74,7 +74,7 @@ export function ProGate({ children, feature = 'This feature' }: Props) {
 
 export function PreviewBanner({ scanNote }: { scanNote?: string }) {
   const pathname = usePathname();
-  const { pro, signedIn, loading } = useSubscription();
+  const { pro, signedIn, loading } = useFeatureAccess();
 
   if (loading || pro || !scanNote) return null;
 

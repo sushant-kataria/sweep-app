@@ -1,10 +1,10 @@
-import { getSweepUser, requireProUserApi } from '@/lib/sweep-auth';
+import { getSweepUser, canUseProFeatures } from '@/lib/sweep-auth';
 import { isGeneratedReportRequest } from '@/lib/finance-auth';
 
 export { isGeneratedReportRequest };
 
 export async function requireFinanceProApi() {
-  return requireProUserApi();
+  return canUseProFeatures();
 }
 
 export async function requireFinanceReportAuth() {

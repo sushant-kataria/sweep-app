@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Eye } from 'lucide-react';
-import { useSubscription } from '@/hooks/use-subscription';
+import { useFeatureAccess } from '@/hooks/use-subscription';
 import {
   formatSampleHeadline,
   formatSamplePurpose,
@@ -33,7 +33,7 @@ type Props = {
 
 export function FreeSampleBanner({ preview, className = '' }: Props) {
   const pathname = usePathname();
-  const { pro, signedIn, loading } = useSubscription();
+  const { pro, signedIn, loading } = useFeatureAccess();
 
   if (loading || pro) return null;
 
@@ -96,7 +96,7 @@ export function FreeSampleTableFooter({
   colSpan: number;
 }) {
   const pathname = usePathname();
-  const { pro, loading } = useSubscription();
+  const { pro, loading } = useFeatureAccess();
   const hidden = preview.total - preview.shown;
 
   if (loading || pro || hidden <= 0) return null;
