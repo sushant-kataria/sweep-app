@@ -70,9 +70,15 @@ export function StockFinancialTable({ table }: { table: FinancialTable }) {
         <table className="stock-table">
           <thead>
             <tr>
-              <th className="stock-table-sticky">Line item</th>
+              <th className="stock-table-sticky">Period ending</th>
               {periods.map((p) => (
-                <th key={p.key}>{p.label}</th>
+                <th key={p.key} scope="col">
+                  {/^\d{4}-\d{2}-\d{2}$/.test(p.end)
+                    ? new Date(p.end+'T00:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'2-digit',timeZone:'UTC'})
+                    : p.label}
+                  {table.periods.some(other=>other.end===p.end && other.key!==p.key) &&
+                    <small className="block mt-1 font-normal">{p.frame || (p.fp ? 'Fiscal '+p.fp : p.form)}</small>}
+                </th>
               ))}
             </tr>
           </thead>
