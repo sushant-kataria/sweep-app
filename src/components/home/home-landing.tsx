@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useCallback,useEffect, useState } from 'react';
 import { ArrowUpRight, Building2, FileText, SlidersHorizontal, Search, ChevronRight } from 'lucide-react';
 import { CompanySearch } from '@/components/finance/company-search';
 import { StockLogo } from '@/components/stock/stock-logo';
@@ -15,7 +15,7 @@ const tools = [
   {url:'/real-estate',label:'Real estate',description:'Compare US markets and analyze rental deals',Icon:Building2},
 ];
 
-function Quote({symbol,name,fund=false}:{symbol:string;name:string;fund?:boolean}) {
+function Quote({symbol,name,fund=false,tile=false,onMove}:{symbol:string;name:string;fund?:boolean;tile?:boolean;onMove?:(ticker:string,value:number|null)=>void}) {
   const [series,setSeries]=useState<number[]>();
   const [retry,setRetry]=useState(0);
   useEffect(()=>{
@@ -35,6 +35,7 @@ function Quote({symbol,name,fund=false}:{symbol:string;name:string;fund?:boolean
   const last=prices[prices.length-1];
   const valid=prices.length>1 && prices[0]>0;
   const delta=valid?100*(last/prices[0]-1):0;
+  useEffect(()=>{onMove?.(symbol,valid?delta:null)},[symbol,valid,delta,onMove]);
   const low=Math.min(...prices), span=Math.max(...prices)-low;
   const title=<div className="sw-label"><strong>{fund?name:symbol}</strong><small>{fund?symbol+' ETF':name}</small></div>;
   const line=valid?<svg viewBox="0 0 144 44" preserveAspectRatio="none" aria-hidden="true" className="sw-line">
@@ -48,11 +49,27 @@ function Quote({symbol,name,fund=false}:{symbol:string;name:string;fund?:boolean
       <small>{delta>0?'+':''}{delta.toFixed(2)}%</small></div>:<small>{series?'Unavailable':'Loading…'}</small>}
   </>;
   const cls=(fund?'sw-fund':'sw-row')+(delta<0?' sw-loss':'');
+  if(tile)return <div><Link href={'/stock?ticker='+symbol} className={'sw-tile '+(valid&&delta!==0?(delta>0?'positive':'negative'):'')} style={{'--power':Math.min(0.5,.11+Math.abs(delta)*.021)} as React.CSSProperties}><strong>{symbol}</strong>{valid?(delta>0?'+':'')+delta.toFixed(2)+'%':series?'Unavailable':'…'}</Link>{series&&!valid&&<button className="sw-retry" onClick={()=>setRetry(retry+1)}>Retry</button>}</div>;
   return <div className="sw-item">{fund ? <div className={cls}>{body}</div> : <Link className={cls} href={'/stock?ticker='+encodeURIComponent(symbol)}>{body}</Link>}
     {series&&!valid&&<button className="sw-retry" onClick={()=>setRetry(retry+1)}>Retry {symbol}</button>}</div>;
 }
 
-export function HomeLanding(){
+function Ribbon(){
+ return <svg className="sw-ribbon" viewBox="0 0 600 220" preserveAspectRatio="none" aria-hidden="true">
+ {Array.from({length:43},(_,i)=><path key={i} d={`M-20 ${155+i*2} C140 ${235-i*3} 165 ${-100+i*7} 330 ${75+i*2} S490 ${200-i*6} 650 ${-70+i*4}`} fill="none" stroke="currentColor" strokeWidth="1.2" opacity={.38+i*.013}/>)}
+ </svg>
+}
+export function HomeLanding({view='',conversations=[],onSelect}:{view?:string;conversations?:{id:string;title:string;updatedAt:number}[];onSelect?:(id:string)=>void}){
+  const [tiles,setTiles]=useState(false);
+  const [now,setNow]=useState<Date>();
+  const [query,setQuery]=useState('');
+  const [moves,setMoves]=useState<Record<string,number|null>>({});
+  const onMove=useCallback((symbol:string,n:number|null)=>setMoves(old=>({...old,[symbol]:n})),[]);
+  useEffect(()=>{setNow(new Date())},[]);
+  const watch=view==='#watchlist';
+  const ranked=funds.filter(([s])=>moves[s]!=null).sort(([a],[b])=>Number(moves[b])-Number(moves[a]));
+  const leader=ranked[0];
+  const recent=conversations.filter(c=>c.title.toLowerCase().includes(query.trim().toLowerCase()));
   const router=useRouter();
   const [saved,setSaved]=useState<string[]>([]);
   const [zipMode,setZipMode]=useState(false);
@@ -69,10 +86,18 @@ export function HomeLanding(){
     sync(); window.addEventListener('pageshow',sync);window.addEventListener('storage',sync);
     return ()=>{window.removeEventListener('pageshow',sync);window.removeEventListener('storage',sync)};
   },[]);
-  const list=saved.length?saved:Object.keys(companies);
+  const list=saved.length||watch?saved:Object.keys(companies);
+  if(view==='#library')return <div className="sw-home">
+    <h1>Library</h1>
+    <a href="/finance" className="sw-banner"><Ribbon/><strong>Financial reports</strong><span>Open report builder ↗</span></a>
+    <div className="sw-heading"><h2>Recent conversations</h2><small>On this device</small></div>
+    {!!conversations.length&&<input className="sw-filter" aria-label="Search conversations" placeholder="Search conversations" value={query} onChange={e=>setQuery(e.target.value)}/>}
+    {recent.map(c=><button className="sw-history" key={c.id} onClick={()=>onSelect?.(c.id)}><strong>{c.title}</strong><small>{new Date(c.updatedAt).toLocaleDateString()}</small></button>)}
+    {!recent.length&&<p className="sw-note">{query?'No matching conversations.':'Your recent chats will appear here. '}<a href="/#ask">Open Sweep AI ↗</a></p>}
+    </div>;
   return <div className="sw-home">
     <div className="sw-intro">
-      <h1>Markets</h1>
+      <div>{!watch&&now&&<small>{now.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})}</small>}<h1>{watch?'Watchlist':!now?'Markets':now.getHours()<12?'Good morning':now.getHours()<18?'Good afternoon':'Good evening'}</h1></div>
       <div className="sw-search">
         {zipMode?<form onSubmit={async e=>{
           e.preventDefault();
@@ -91,18 +116,24 @@ export function HomeLanding(){
       </div>
     </div>
     {message&&<p role="status">{message}</p>}
+    {!watch&&<>
+    <a href="/#ask" className="sw-banner"><Ribbon/><strong>Ask Sweep AI</strong><span>Research with Pro <ArrowUpRight size={17}/></span></a>
     <div className="sw-heading"><h2>US markets</h2><small>1 month · USD</small></div>
-    <div className="sw-funds">{funds.map(([symbol,name])=><Quote key={symbol} symbol={symbol} name={name} fund/>)}</div>
+    <div className="sw-funds">{funds.map(([symbol,name])=><Quote key={symbol} symbol={symbol} name={name} onMove={onMove} fund/>)}</div>
+    {ranked.length===3&&<p className="sw-brief">{ranked.filter(([s])=>Number(moves[s])>0).length} of 3 funds gained over the past month.{moves[leader[0]]!==moves[ranked[2][0]]&&' '+leader[0]+' led at '+(Number(moves[leader[0]])>0?'+':'')+Number(moves[leader[0]]).toFixed(2)+'%.'}</p>}
     <p className="sw-note">ETF prices and one-month changes · Yahoo Finance · May be delayed</p>
+    </>}
     <div className="sw-columns">
       <section>
-        <div className="sw-heading"><h2>{saved.length?'Your watchlist':'Stocks to explore'}</h2><small>1 month</small></div>
-        {list.slice(0,all?list.length:5).map(symbol=><Quote key={symbol} symbol={symbol} name={companies[symbol]||'Saved stock'}/>)}
+        <div className="sw-heading"><h2>{watch?'Saved stocks':saved.length?'Your watchlist':'Stocks to explore'}</h2>{!!list.length&&<button className='sw-map-toggle' aria-pressed={tiles} onClick={()=>setTiles(!tiles)}>{tiles?'List':'Heatmap'}</button>}</div>
+        {!!list.length&&<small>1 month · USD</small>}
+        <div className={tiles?'sw-tiles':''}>{list.slice(0,all?list.length:5).map(symbol=><Quote key={symbol} symbol={symbol} tile={tiles} name={companies[symbol]||'Saved stock'}/>)}</div>
         {list.length>5&&<button className="sw-switch" onClick={()=>setAll(!all)}>{all?'Show less':'Show all '+list.length}</button>}
-        <p className="sw-note">{saved.length?'Saved on this device':'Bookmark a stock to build your watchlist here.'}</p>
+        <p className="sw-note">{saved.length?'Saved on this device':'Open a stock and tap the bookmark to save it here.'}</p>
       </section>
       <section>
         <div className="sw-heading"><h2>Research tools</h2></div>
+        <a href="/stock" className="sw-tool"><Search size={22}/><span><strong>Stocks</strong><small>Explore prices and company filings</small></span><ChevronRight size={17}/></a>
         {tools.map(({url,label,description,Icon})=><Link key={url} href={url} className="sw-tool"><Icon size={22}/><span><strong>{label}</strong><small>{description}</small></span><ChevronRight size={17}/></Link>)}
         <Link href="/real-estate/deal-analyzer" className="sw-pill">Analyze a property <ArrowUpRight size={18}/></Link>
       </section>

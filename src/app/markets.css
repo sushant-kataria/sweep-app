@@ -226,3 +226,53 @@ html.dark{--sw-ink:#f8f7f2;--sw-bg:#131412;--sw-panel:#242522;--sw-border:#383a3
   .sw-filter{font-size:13px;padding:0 5px}
 }
 @media(max-width:399px){.sw-list a[href^="/finance/"] .finance-explore-card-count{display:none}}
+
+.sw-home{font-variant-numeric:tabular-nums;padding-top:clamp(22px,3vw,40px)}
+.sw-intro h1{font-size:clamp(32px,3.5vw,46px);margin-top:5px}
+.sw-banner{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;border-radius:26px;margin-top:24px;padding:30px 32px;background:linear-gradient(110deg,#102e27,#155141 60%,#247661);color:#f3fff5}
+.dark .sw-banner{background:linear-gradient(106deg,#15352d,#143f36 54%,#06503c);box-shadow:inset 0 0 0 1px #396256}
+.sw-banner strong{font-size:clamp(24px,3vw,36px);letter-spacing:-.05em;line-height:1.2}
+.sw-banner span{display:inline-flex;align-items:center;margin-top:12px;font-weight:550;background:#dbffc2;color:#102e27;border-radius:25px;padding:11px 17px;font-size:14px}
+.sw-banner span svg{margin-left:8px}
+.sw-ribbon{position:absolute;right:-3%;top:0;height:100%;width:70%;color:#bfffaa;z-index:-1;mask-image:linear-gradient(90deg,transparent,#000 34%);-webkit-mask-image:linear-gradient(90deg,transparent,#000 34%)}
+.sw-brief{font-weight:550;margin-top:17px;font-size:15px;letter-spacing:-.015em}
+.sw-brief+.sw-note{margin-top:3px}
+.sw-topnav{display:flex;align-items:center;justify-content:center;font:550 14px system-ui;letter-spacing:-.02em}
+.sw-topnav a,.sw-map-toggle,.sw-prompts button{display:inline-flex;align-items:center;justify-content:center;padding:0 14px;min-height:40px;color:var(--sw-dim);border-radius:24px}
+.sw-topnav a[aria-current],.sw-topnav a:hover,.sw-map-toggle,.sw-prompts button{color:var(--sw-ink);background:var(--sw-panel)}
+.sw-map-toggle{font-size:13px;font-weight:600}
+.sw-map-toggle[aria-pressed=true]{color:var(--sw-bg);background:var(--sw-ink)}
+.sw-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(98px,1fr));gap:6px;margin:12px 0}
+.sw-tile{display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:98px;font-size:13px;border-radius:16px;background:var(--sw-panel);position:relative;overflow:hidden;isolation:isolate}
+.sw-tile strong{font-size:16px;overflow-wrap:anywhere;text-align:center}
+.sw-tile:before{position:absolute;content:'';top:0;left:0;width:100%;height:100%;opacity:var(--power);z-index:-1}
+.sw-tile.positive:before{background:#3cc692}.sw-tile.negative:before{background:#f36b75}
+.dark .sw-tile.positive:before{background:#16845b}.dark .sw-tile.negative:before{background:#a53646}
+.sw-history,.sw-filter{display:flex;width:100%;padding:18px 0;align-items:center;justify-content:space-between;border-bottom:1px solid var(--sw-border);text-align:left}
+.sw-history strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:12px}
+.sw-filter{padding:12px 18px;border-radius:26px;background:var(--sw-panel);font-size:16px;border:0}
+.sw-ask{max-width:740px;margin:8vh auto}
+.sw-ask h1{margin:10px 0 28px}
+.sw-prompts button{margin:10px 6px 0 0;font-size:14px;text-align:left}
+.sw-home :focus-visible,.sw-topnav a:focus-visible,.sw-dock a:focus-visible{outline:2px solid var(--sw-up);outline-offset:2px}
+@media(min-width:768px) and (max-width:1020px){.sw-topnav a{padding:0 7px;font-size:13px}}
+@media(max-width:767px){
+.sw-dock{left:0;right:0;background:var(--sw-bg);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)}
+@supports (background:color-mix(in srgb,white,transparent)){.sw-dock{background:color-mix(in srgb,var(--sw-bg) 90%,transparent)}}
+.sw-dock a{font-size:clamp(10px,2.8vw,12px);letter-spacing:-.02em}
+.sw-dock a:nth-child(3) svg{width:42px;height:30px;margin:-5px 0 1px;padding:4px;background:var(--sw-ink);color:var(--sw-bg);border-radius:25px}
+.sw-dock a[aria-current]{color:var(--sw-up)}
+.sw-banner{padding:21px 18px;border-radius:21px;margin-top:16px}
+.sw-banner span{padding:10px 13px;font-size:13px}
+.sw-ribbon{width:67%;right:-13%}
+.sw-heading{margin-top:24px}
+.sw-brief{font-size:14px}
+}
+@media(prefers-reduced-motion:no-preference){
+.sw-line{animation:sw-reveal .68s ease-out}
+@keyframes sw-reveal{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+.sw-ribbon{animation:sw-flow 9s ease-in-out infinite alternate}
+@keyframes sw-flow{to{transform:scale(1.08) translateY(4%)}}
+.sw-tool,.sw-tile,.sw-banner span{transition:transform .2s}
+.sw-tool:hover,.sw-tile:hover,.sw-banner:hover span{transform:translateY(-2px)}
+}
