@@ -11,21 +11,21 @@ export const REAL_ESTATE_SCREENS: RealEstateScreen[] = [
   {
     id: 'price-dip',
     title: 'Price dip markets',
-    description: 'ZIPs where median sale price fell year-over-year — potential value entry.',
+    description: 'ZIP codes where the median sale price fell year over year.',
     formula: 'Price YoY < 0%',
     category: 'Value',
   },
   {
     id: 'fast-movers',
     title: 'Fast movers',
-    description: 'Low days-on-market ZIPs — homes selling quickly.',
+    description: 'ZIP codes where homes spend fewer days on the market.',
     formula: 'Median DOM < 30 days',
     category: 'Momentum',
   },
   {
     id: 'rising-inventory',
     title: 'Rising inventory',
-    description: 'ZIPs with growing supply — more buyer leverage.',
+    description: 'Areas where rising inventory may give buyers more negotiating power.',
     formula: 'Inventory YoY > 10%',
     category: 'Supply',
   },
@@ -39,7 +39,7 @@ export const REAL_ESTATE_SCREENS: RealEstateScreen[] = [
   {
     id: 'affordable-entry',
     title: 'Affordable entry',
-    description: 'Lower-priced ZIPs under $400K median — starter investor markets.',
+    description: 'ZIP codes with a median sale price under $400,000.',
     formula: 'Median price < $400,000',
     category: 'Value',
   },

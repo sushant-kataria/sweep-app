@@ -1,5 +1,5 @@
 /**
- * Screener.in-style explore catalog — US SEC filers.
+ * Screener.in-style explore catalog for US SEC filers.
  * Live screens use Yahoo price history formulas; others use curated starter sets + formula docs.
  */
 
@@ -135,7 +135,7 @@ export const FINANCE_SCREENS: FinanceScreen[] = [
       id: 'capacity-expansion',
       title: 'Capacity expansion',
       description:
-        'Companies undergoing major capacity expansion — fixed assets doubled over 3 years or up >50% in the last year (SEC XBRL).',
+        'Companies whose fixed assets doubled in three years or grew over 50% in the past year, based on SEC filings.',
       category: 'themes',
       mode: 'curated',
       formula: 'PPE (incl. CWIP) YoY > 50% OR 3Y PPE growth > 100%',
@@ -146,7 +146,7 @@ export const FINANCE_SCREENS: FinanceScreen[] = [
     {
       id: 'debt-reduction',
       title: 'Debt reduction',
-      description: 'Companies reducing total debt while maintaining operations — check liabilities trend in balance sheet.',
+      description: 'Companies reducing total debt while maintaining operations. Check the trend in balance sheet liabilities.',
       category: 'themes',
       mode: 'curated',
       formula: 'Total debt (current + non-current) declined YoY; interest coverage > 2×',
@@ -157,7 +157,7 @@ export const FINANCE_SCREENS: FinanceScreen[] = [
     {
       id: 'companies-creating-new-high',
       title: 'Companies creating new high',
-      description: 'Price within 10% of 52-week high — live scan on US large-cap universe.',
+      description: 'US large caps trading within 10% of their 52-week highs.',
       category: 'themes',
       mode: 'live',
       formula: 'Last price ≥ 90% of 52-week high',
@@ -168,7 +168,7 @@ export const FINANCE_SCREENS: FinanceScreen[] = [
     {
       id: 'growth-without-dilution',
       title: 'Growth without dilution',
-      description: 'Share count growth <10% over 10 years while revenue grew — verify shares outstanding in EDGAR.',
+      description: 'Companies with rising revenue and less than 10% share count growth over ten years. Verify share counts in EDGAR.',
       category: 'themes',
       mode: 'curated',
       formula: '10Y diluted share count CAGR < 10%; 10Y revenue CAGR > 5%',
@@ -180,7 +180,7 @@ export const FINANCE_SCREENS: FinanceScreen[] = [
       id: 'institutional-buying',
       title: 'Institutional buying',
       description:
-        'US equivalent of FII buying — large caps with heavy 13F institutional ownership (starter list; verify 13F filings).',
+        'Large caps with significant institutional ownership. Check the latest 13F filings for changes.',
       category: 'themes',
       mode: 'curated',
       formula: 'Institutional ownership > 60% of float (13F aggregate proxy)',
@@ -205,7 +205,7 @@ export const FINANCE_SCREENS: FinanceScreen[] = [
     {
       id: 'magic-formula',
       title: 'Magic Formula',
-      description: 'Greenblatt rank: high earnings yield + high return on capital. Starter large-cap list — rank in stock ratios.',
+      description: 'Compare large caps by earnings yield and return on capital using the Greenblatt approach.',
       category: 'formulas',
       mode: 'curated',
       formula: 'Rank by EY = EBIT/EV and ROC = EBIT/(Net PPE + NWC); top decile intersection',
@@ -216,7 +216,7 @@ export const FINANCE_SCREENS: FinanceScreen[] = [
     {
       id: 'coffee-can-portfolio',
       title: 'Coffee Can Portfolio',
-      description: 'Buy-and-hold quality compounders — consistent ROE, low leverage, durable moats (Mukherjee / Ambani style).',
+      description: 'Companies with consistent returns on equity, low leverage and durable competitive advantages.',
       category: 'formulas',
       mode: 'curated',
       formula: 'ROE > 15% for 5+ years; D/E < 0.5; revenue CAGR > 10%',
@@ -227,7 +227,7 @@ export const FINANCE_SCREENS: FinanceScreen[] = [
     {
       id: 'garp-stocks',
       title: 'GARP stocks',
-      description: 'Growth at a reasonable price — EPS growth with P/E below high-growth peers.',
+      description: 'Companies growing earnings at lower P/E ratios than their high-growth peers.',
       category: 'formulas',
       mode: 'curated',
       formula: 'PEG = P/E / EPS growth < 1.5; EPS growth > 12%',
@@ -306,7 +306,7 @@ export const FINANCE_SCREENS: FinanceScreen[] = [
     {
       id: 'breakout-stocks',
       title: 'Breakout stocks',
-      description: 'Same criteria as Darvas — near 52-week highs with liquidity.',
+      description: 'Liquid stocks trading near their 52-week highs, using Darvas criteria.',
       category: 'price_volume',
       mode: 'live',
       formula: 'Price within 10% of 52W high; volume > 100,000; price > $10',
@@ -330,7 +330,7 @@ export const FINANCE_SCREENS: FinanceScreen[] = [
     {
       id: 'bull-cartel',
       title: 'The Bull Cartel',
-      description: 'Strong latest quarterly growth — track in quarterly results table on the stock page.',
+      description: 'Companies with strong growth in the latest quarter. Review quarterly results on each stock page.',
       category: 'quarterly',
       mode: 'curated',
       formula: 'Latest Q revenue YoY > 15% AND net income YoY > 15%',
@@ -352,7 +352,7 @@ export const FINANCE_SCREENS: FinanceScreen[] = [
     {
       id: 'best-latest-quarter',
       title: 'Best of latest quarter',
-      description: 'Standout latest quarter vs trailing quarters — open ratios on stock page.',
+      description: 'Compare the latest quarter with previous periods using company ratios.',
       category: 'quarterly',
       mode: 'curated',
       formula: 'Latest Q EPS beat 4Q trailing average by > 20%',
@@ -363,7 +363,7 @@ export const FINANCE_SCREENS: FinanceScreen[] = [
     {
       id: 'all-latest-qtr-results',
       title: 'All Latest QTR Results',
-      description: 'Mega-cap filers with fresh 10-Q/10-K — good starting set for quarterly review.',
+      description: 'Mega caps with recent 10-Q or 10-K filings for quarterly review.',
       category: 'quarterly',
       mode: 'curated',
       formula: 'Most recent quarter filing within 90 days (SEC EDGAR)',
@@ -374,7 +374,7 @@ export const FINANCE_SCREENS: FinanceScreen[] = [
     {
       id: 'loss-to-profit',
       title: 'Loss to Profit Companies',
-      description: 'Turnaround stories — prior quarter loss to current quarter profit (verify in P&L).',
+      description: 'Companies moving from a quarterly loss to a profit. Verify the change in the income statement.',
       category: 'quarterly',
       mode: 'curated',
       formula: 'Net income Q-1 < 0 AND net income Q0 > 0',
@@ -398,7 +398,7 @@ export const FINANCE_SCREENS: FinanceScreen[] = [
     {
       id: 'highest-dividend-yield',
       title: 'Highest Dividend Yield Shares',
-      description: 'Consistent dividend payers — confirm yield and payout in cash flow statements.',
+      description: 'Regular dividend payers. Check cash flow statements for payout history.',
       category: 'valuation',
       mode: 'curated',
       formula: 'Dividend yield = annual DPS / price; sorted descending',
@@ -409,7 +409,7 @@ export const FINANCE_SCREENS: FinanceScreen[] = [
     {
       id: 'fcf-yield',
       title: 'FCF yield',
-      description: 'Free cash flow yield with growth — FCF / market cap from EDGAR + live price.',
+      description: 'Compare free cash flow to market value using EDGAR filings and current prices.',
       category: 'valuation',
       mode: 'curated',
       formula: 'FCF yield = TTM FCF / market cap > 4%; FCF YoY > 0',
@@ -420,7 +420,7 @@ export const FINANCE_SCREENS: FinanceScreen[] = [
     {
       id: 'book-value-over-price',
       title: 'Book value over 5 times price',
-      description: 'Price-to-book below 0.2× — deep value candidates (verify equity from 10-K).',
+      description: 'Stocks trading below 0.2 times book value. Verify equity in the latest 10-K.',
       category: 'valuation',
       mode: 'curated',
       formula: 'P/B = market cap / book value < 0.2',
@@ -431,7 +431,7 @@ export const FINANCE_SCREENS: FinanceScreen[] = [
     {
       id: 'high-growth-roe-low-pe',
       title: 'High Growth High RoE Low PE',
-      description: 'Undervalued quality — high ROE with moderate trailing P/E.',
+      description: 'Companies with high returns on equity and moderate trailing P/E ratios.',
       category: 'valuation',
       mode: 'curated',
       formula: 'ROE > 18%; P/E < 25; EPS growth > 10%',
@@ -442,7 +442,7 @@ export const FINANCE_SCREENS: FinanceScreen[] = [
     {
       id: 'value-stocks',
       title: 'Value Stocks',
-      description: 'High OPM, ROCE, low debt — classic value quality screen.',
+      description: 'Companies with high operating margins, strong returns on capital and low debt.',
       category: 'valuation',
       mode: 'curated',
       formula: 'OPM > 15%; ROCE > 12%; D/E < 1.0',
@@ -453,7 +453,7 @@ export const FINANCE_SCREENS: FinanceScreen[] = [
     {
       id: 'debt-free-companies',
       title: 'Debt free companies',
-      description: 'Net cash or minimal debt — large-cap SEC filers with strong balance sheets.',
+      description: 'Large US filers with net cash or minimal debt.',
       category: 'valuation',
       mode: 'curated',
       formula: 'Total debt − cash < 0 OR D/E < 0.1',
@@ -464,7 +464,7 @@ export const FINANCE_SCREENS: FinanceScreen[] = [
     {
       id: 'undervalued-stocks',
       title: 'Undervalued stocks',
-      description: 'Moderate P/E with solid return on capital — starter large/mid caps.',
+      description: 'Large and mid caps with moderate P/E ratios and solid returns on capital.',
       category: 'valuation',
       mode: 'curated',
       formula: 'P/E < 15; ROIC > 12%; market cap > $2B',
@@ -488,7 +488,7 @@ export const FINANCE_SCREENS: FinanceScreen[] = [
     {
       id: 'growth-stocks',
       title: 'Growth Stocks',
-      description: 'High growth at reasonable price — G Factor style score from quarterly earnings quality.',
+      description: 'Review growth and quarterly earnings quality using a G Factor style score.',
       category: 'popular',
       mode: 'curated',
       formula: 'G-Factor: recent quarterly growth + earnings quality score (0–10)',
@@ -499,7 +499,7 @@ export const FINANCE_SCREENS: FinanceScreen[] = [
     {
       id: 'low-from-52w-high',
       title: 'Low from 52 week high',
-      description: 'Stocks >25% below 52-week high — potential pullback watchlist (live scan).',
+      description: 'Stocks trading more than 25% below their 52-week highs.',
       category: 'popular',
       mode: 'live',
       formula: 'Price ≤ 75% of 52-week high',
@@ -510,7 +510,7 @@ export const FINANCE_SCREENS: FinanceScreen[] = [
     {
       id: 'good-stocks-near-52w-low',
       title: 'Good stocks near 52 week low',
-      description: 'Quality names closer to 52-week lows — verify fundamentals before averaging in.',
+      description: 'Companies trading near their 52-week lows. Review fundamentals before investing.',
       category: 'popular',
       mode: 'live',
       formula: 'Price within 15% of 52W low; avg volume > 300k',
@@ -521,7 +521,7 @@ export const FINANCE_SCREENS: FinanceScreen[] = [
     {
       id: 'multibagger-ideas',
       title: 'Multibagger ideas',
-      description: 'High growth + high ROCE quality screen — speculative mid/high growth starter list.',
+      description: 'A speculative watchlist of growing companies with high returns on capital employed.',
       category: 'popular',
       mode: 'curated',
       formula: 'Revenue CAGR > 15%; ROCE > 20%',
@@ -543,7 +543,7 @@ export const FINANCE_SCREENS: FinanceScreen[] = [
     {
       id: 'canslim-style',
       title: 'CANSLIM style',
-      description: 'William O\'Neil framework adapted — strong quarterly sales/EPS growth + price strength.',
+      description: 'Companies combining quarterly sales and earnings growth with price strength.',
       category: 'popular',
       mode: 'curated',
       formula: 'Q sales YoY ≥ 25%; Q EPS YoY ≥ 25%; RS near highs',
@@ -554,7 +554,7 @@ export const FINANCE_SCREENS: FinanceScreen[] = [
     {
       id: 'peter-lynch-growth',
       title: 'Peter Lynch growth',
-      description: 'Fast growers — profitable, reasonable debt, under-followed mid caps (starter set).',
+      description: 'Profitable, fast-growing mid caps with moderate debt and limited analyst coverage.',
       category: 'popular',
       mode: 'curated',
       formula: 'EPS growth 20–50%; PEG < 1.5; D/E < 0.5',

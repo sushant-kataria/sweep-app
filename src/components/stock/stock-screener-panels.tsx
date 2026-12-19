@@ -17,7 +17,7 @@ export function StockKeyMetricsGrid({ metrics }: { metrics: StockKeyMetric[] }) 
       {metrics.map((m) => (
         <div key={m.label} className="stock-key-metric">
           <span className="stock-key-metric-label">{m.label}</span>
-          <span className="stock-key-metric-value">{m.value}</span>
+          <span className="stock-key-metric-value">{m.value === '\u2014' ? 'N/A' : m.value}</span>
         </div>
       ))}
     </div>

@@ -384,3 +384,5 @@ dialog.sw-drawer{width:min(390px,96vw);overflow:hidden}
  dialog.sw-drawer{width:min(670px,96vw)}
  .sw-drawer .sw-drawer-body nav{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
+
+.stock-app .stock-sec-badge--filer{color:var(--sw-up);background:color-mix(in srgb,var(--sw-up) 10%,transparent);border-color:transparent;font-weight:550;font-size:11px;letter-spacing:0;text-transform:none}
