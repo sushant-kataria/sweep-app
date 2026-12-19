@@ -3,7 +3,8 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
-import { Download, Loader2, Zap } from 'lucide-react';
+import { ScreenLoading } from '@/components/workspace/screen-loading';
+import { Download, Zap } from 'lucide-react';
 import { FreeSampleBadge, FreeSampleBanner } from '@/components/auth/free-sample-banner';
 import { StockLogo } from '@/components/stock/stock-logo';
 import { WorkspacePageHeader } from '@/components/workspace/workspace-page-header';
@@ -237,10 +238,7 @@ function ScreenResultsContent({ screenId, kind = 'screen', backHref = '/finance/
       <main className="finance-main screen-results-main">
         <section className="screen-results-panel finance-scroll br-page">
           {loading && !payload && (
-            <div className="screen-results-loading">
-              <Loader2 className="h-6 w-6 animate-spin" aria-hidden />
-              Running screen…
-            </div>
+            <ScreenLoading/>
           )}
 
           {error && <p className="mb-4 text-sm text-red-500">{error}</p>}

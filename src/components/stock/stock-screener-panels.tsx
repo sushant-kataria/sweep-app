@@ -1,5 +1,6 @@
 'use client';
 
+import {useState,useRef,useEffect} from 'react';
 import type { FinancialTable, StockKeyMetric, StockProsCons, StockDocumentLink, GrowthStat } from '@/lib/stock-screener-types';
 
 function formatCell(value: number | null, unit: string): string {
@@ -26,6 +27,22 @@ export function StockKeyMetricsGrid({ metrics }: { metrics: StockKeyMetric[] }) 
 
 export function StockFinancialTable({ table }: { table: FinancialTable }) {
   const section = sectionId(table.title);
+  const box = useRef<HTMLDivElement>(null);
+  const [size,setSize] = useState(2);
+  const [offset,move] = useState(0);
+  const total = table.periods.length;
+  useEffect(()=>{
+    if (!box.current) return;
+    const obs=new ResizeObserver(([entry])=>{
+      const width=entry.contentRect.width;
+      setSize(Math.max(2,Math.floor((width-155)/103)));
+    });
+    obs.observe(box.current);
+    return ()=>obs.disconnect();
+  },[total]);
+  const end=total-Math.min(Math.floor(offset/size)*size,Math.max(0,Math.floor((total-1)/size)*size));
+  const start=Math.max(0,end-size);
+  const periods=table.periods.slice(start,end);
   if (!table.periods.length) {
     return (
       <section className="stock-financial-section" id={section}>
@@ -44,12 +61,17 @@ export function StockFinancialTable({ table }: { table: FinancialTable }) {
         <h2 className="stock-section-title">{table.title}</h2>
         {table.subtitle && <p className="stock-section-subtitle">{table.subtitle}</p>}
       </div>
-      <div className="stock-table-wrap">
+      <div className="period-view" ref={box}>
+        {total>size && <div className="period-controls">
+          <button disabled={!start} onClick={()=>move(total-start)}>Earlier</button>
+          <span aria-live="polite">{start+1} to {end} of {total}</span>
+          <button disabled={end===total} onClick={()=>move(Math.max(0,total-end-size))}>Later</button>
+        </div>}
         <table className="stock-table">
           <thead>
             <tr>
               <th className="stock-table-sticky">Line item</th>
-              {table.periods.map((p) => (
+              {periods.map((p) => (
                 <th key={p.key}>{p.label}</th>
               ))}
             </tr>
@@ -58,8 +80,8 @@ export function StockFinancialTable({ table }: { table: FinancialTable }) {
             {table.rows.map((row) => (
               <tr key={row.label} className={row.highlight ? 'stock-table-row--highlight' : ''}>
                 <td className="stock-table-sticky">{row.label}</td>
-                {row.values.map((val, i) => (
-                  <td key={`${row.label}-${table.periods[i]?.key ?? i}`}>{formatCell(val, table.unit)}</td>
+                {periods.map((period, i) => (
+                  <td key={`${row.label}-${period.key ?? i}`}>{formatCell(row.values[start+i] ?? null, table.unit)}</td>
                 ))}
               </tr>
             ))}

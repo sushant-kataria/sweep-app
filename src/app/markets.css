@@ -569,3 +569,74 @@ body .stock-logo .stock-logo-fallback{color:#242521;background:#f3f4ed;font-size
  .br-grid .br-card,.br-chips button{transition:transform .18s ease,box-shadow .18s ease}
  .br-grid .br-card:hover{transform:translateY(-3px);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tone) 40%,transparent),0 8px 18px #00000008}
 }
+
+/* Responsive workspaces */
+body .finance-shell .finance-header.sweep-glass-header{background:var(--sw-bg)!important;box-shadow:none!important;border-bottom:1px solid var(--sw-border)}
+body .finance-shell .finance-header.sweep-glass-header:before,body .finance-shell .finance-header.sweep-glass-header:after{display:none}
+.finance-header .sweep-word,.phone-top a.sweep-word{font-size:21px;line-height:1.2;letter-spacing:-.055em;font-weight:650;color:var(--sw-ink);padding:4px}
+.sw-parent{font-size:13px;color:var(--sw-dim);margin-left:8px;padding:5px 12px;border-radius:18px;background:var(--sw-panel)}
+@media(max-width:1050px){.sw-parent{display:none}}
+@media(max-width:767px){
+ .finance-header .grok-header-inner{grid-template-columns:1fr auto;gap:2px;padding-inline:10px}
+ .finance-header .grok-header-slot--center{display:none}
+ .stock-app .phone-top{display:grid;grid-template-columns:1fr auto 1fr}
+ .stock-app .phone-top a.sweep-word{justify-self:start}
+ .stock-app .phone-top button{justify-self:end}
+ .stock-app .sq .sq-range{overflow:visible;display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:0}
+ .stock-app .sq .sq-range button{min-width:0;font-size:clamp(11px,3vw,13px)}
+}
+body .stock-logo{position:relative}
+body .stock-logo .logo-pending{position:absolute;inset:0;display:grid;place-items:center}
+.stock-logo img{transition:opacity .18s}
+body .finance-shell :is(.pricing-table,.period-view .stock-table,.sw-metro table,.sw-peers table){width:100%;min-width:0;table-layout:fixed}
+body .finance-shell :is(.pricing-table,.period-view .stock-table,.sw-metro table,.sw-peers table) :is(th,td){
+ min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.45;padding:11px 8px;vertical-align:middle
+}
+body .finance-shell .pricing-table :is(td,th):first-child{width:52%}
+body .pricing-table-wrap{overflow:visible}
+.period-view,.sw-peers,.sw-metro{container-type:inline-size;min-width:0;width:100%;font-variant-numeric:tabular-nums}
+.period-controls{display:flex;align-items:center;justify-content:space-between;padding:6px 0 14px;gap:6px;color:var(--sw-dim);font-size:13px;flex-wrap:wrap}
+.period-controls button{min-height:40px;border-radius:23px;background:var(--sw-panel);padding:8px 16px;font-weight:550;color:var(--sw-ink)}
+.period-controls button:disabled{opacity:.45}
+.period-controls button:enabled:hover{background:var(--sw-ink);color:var(--sw-bg)}
+body .period-view .stock-table .stock-table-sticky{width:clamp(105px,34%,160px);position:static;color:var(--sw-ink);font-weight:550}
+body .stock-app .period-view .stock-table{font-size:13px;border-radius:16px;overflow:hidden}
+body .period-view .stock-table tbody tr.stock-table-row--highlight td{background:color-mix(in srgb,var(--sw-up) 7%,var(--sw-bg))}
+@container (max-width:470px){
+ body .finance-shell .period-view .stock-table :is(td,th){font-size:12px;padding:10px 4px}
+ body .period-view .stock-table .stock-table-sticky{width:34%}
+}
+@container (max-width:760px){
+ body :is(.sw-peers,.sw-metro) table{display:block;width:100%;min-width:0}
+ :is(.sw-peers,.sw-metro) thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ :is(.sw-peers,.sw-metro) tbody{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(282px,100%),1fr));gap:10px}
+ :is(.sw-peers,.sw-metro) tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:14px;gap:12px;background:var(--sw-panel);border:0;border-radius:18px}
+ body .finance-shell :is(.sw-peers,.sw-metro) table tbody td,body .sw-peers tbody td{display:block;padding:0;white-space:normal;text-align:left;font-size:14px;font-weight:550;overflow-wrap:anywhere;color:var(--sw-ink);border:0}
+ :is(.sw-peers,.sw-metro) td[data-label]:before{content:attr(data-label);display:block;font-size:12px;font-weight:450;color:var(--sw-dim);margin-bottom:3px}
+ .sw-peers td:first-child{grid-column:1/-1}
+ .sw-metro td:first-child a{display:inline-flex;align-items:center;font-size:18px;min-height:40px}
+}
+.sw-loading{padding-top:clamp(12px,3vh,32px);width:100%}
+.sw-loading-title{display:flex;align-items:center;gap:16px;margin:0 0 26px}
+.sw-loading-title>span{flex:none;width:56px;height:56px;border-radius:19px;background:var(--sw-panel);display:flex;align-items:center;justify-content:center;gap:3px}
+.sw-loading-title i{background:var(--sw-up);width:4px;border-radius:6px}
+.sw-loading-title strong{font-size:clamp(22px,3vw,32px);font-weight:600;letter-spacing:-.045em;line-height:1.2}
+.sw-loading-title p{font-size:14px;color:var(--sw-dim);margin-top:4px}
+.sw-placeholder{display:grid;gap:23px;border-radius:24px;padding:22px;background:var(--sw-panel);position:relative;overflow:hidden}
+.sw-placeholder div{display:flex;align-items:center;gap:14px}
+.sw-placeholder :is(b,strong,span,em){display:block;background:var(--sw-border);border-radius:10px;height:14px;flex:1}
+.sw-placeholder b{flex:none;width:44px;height:44px;border-radius:14px}
+.sw-placeholder strong{width:44%;height:28px}
+.sw-placeholder em{height:5px}
+.sw-placeholder div:first-child span:last-child{max-width:45px;margin-left:14%}
+@media(prefers-reduced-motion:no-preference){
+ .sw-loading-title i{animation:screen-bars 1.2s ease-in-out infinite alternate}
+ .sw-placeholder:after{content:'';position:absolute;inset:0;background:linear-gradient(105deg,transparent 25%,color-mix(in srgb,var(--sw-bg) 46%,transparent),transparent 75%);animation:screen-light 2s ease-in-out infinite}
+ .br-grid .br-card{animation:screen-arrive .23s ease-out}
+ @keyframes screen-bars{0%,100%{transform:scaleY(.52)}50%{transform:scaleY(1)}}
+ @keyframes screen-light{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+ @keyframes screen-arrive{from{opacity:.2;transform:translateY(5px)}}
+}
+body :is(.finance-shell,.sw-root) :is(pre,pre code){white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%}
+body :is(.finance-shell,.sw-root) :is(.grok-assistant-block,.finance-chat-turn,.company-search,.finance-report-view,.stock-financial-section){min-width:0;max-width:100%;overflow-wrap:anywhere}
+body .finance-shell .screen-results-query,.finance-shell .screen-results-query label{min-width:0}

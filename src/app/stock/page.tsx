@@ -3,7 +3,7 @@
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { Suspense, useRef, useCallback, useEffect, useState } from 'react';
-import { Loader2, ChevronLeft, Moon, Sun, Search, Bookmark, ChartNoAxesCombined, Sparkles, BookOpen, X } from 'lucide-react';
+import { Loader2, Moon, Sun, Search, Bookmark, ChartNoAxesCombined, Sparkles, BookOpen, X } from 'lucide-react';
 import { ComparisonTable } from '@/components/dashboard/comparison-table';
 import { CompanySearch } from '@/components/finance/company-search';
 import { FinanceSplitView } from '@/components/finance/finance-split-view';
@@ -162,7 +162,7 @@ function StockPageContent() {
   return (
     <div className={session ? 'finance-shell stock-app' : 'finance-shell'}>
       {session && <header className="phone-top">
-        <Link aria-label="Sweep home" href="/"><ChevronLeft /></Link>
+        <Link aria-label="Sweep home" className="sweep-word" href="/">Sweep</Link>
         <strong>{session.ticker}</strong>
         <button type="button" aria-label={theme === 'dark' ? 'Use light mode' : 'Use dark mode'} onClick={toggleTheme}>
           {theme === 'dark' ? <Sun /> : <Moon />}

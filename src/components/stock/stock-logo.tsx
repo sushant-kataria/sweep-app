@@ -26,6 +26,7 @@ type Props = {
 
 export function StockLogo({ ticker, companyName, size = 'md', className = '', plain = false }: Props) {
   const [sourceIdx, setSourceIdx] = useState(0);
+  const [loaded,setLoaded]=useState('');
   const sources = getStockLogoFallbackSources(ticker);
   const px = SIZES[size];
   const normalized = ticker.trim();
@@ -42,6 +43,7 @@ export function StockLogo({ ticker, companyName, size = 'md', className = '', pl
       title={companyName ?? normalized.toUpperCase()}
       aria-hidden={exhausted ? undefined : true}
     >
+      {!exhausted && loaded!==url && <span className="stock-logo-fallback logo-pending">{tickerInitials(normalized)}</span>}
       {exhausted ? (
         <span className="stock-logo-fallback">{tickerInitials(normalized)}</span>
       ) : (
@@ -53,6 +55,9 @@ export function StockLogo({ ticker, companyName, size = 'md', className = '', pl
           height={px}
           loading="lazy"
           decoding="async"
+          onLoad={()=>setLoaded(url!)}
+          ref={el=>{if(el?.complete && el.naturalWidth && loaded!==url)setLoaded(url!)}}
+          style={{opacity:loaded===url?1:0}}
           onError={() => setSourceIdx((i) => i + 1)}
         />
       )}

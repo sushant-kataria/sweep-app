@@ -17,7 +17,7 @@ export const ComparisonTable = ({ title, items }: ComparisonProps) => {
   return (
     <div className="rounded-lg border border-[var(--v-chart-card-border)] bg-white p-4 text-[var(--v-chart-fg)] dark:bg-[var(--v-chart-card-bg)]">
       <h3 className="mb-3 font-mono text-sm font-semibold text-[var(--v-chart-fg)]">{title}</h3>
-      <div className="overflow-x-auto">
+      <div className="sw-peers">
         <table className="w-full font-mono text-xs">
           <thead>
             <tr className="border-b border-[var(--v-chart-card-border)]">
@@ -39,7 +39,7 @@ export const ComparisonTable = ({ title, items }: ComparisonProps) => {
                   </span>
                 </td>
                 {metricKeys.map((key) => (
-                  <td key={key} className="px-2 py-2 text-right text-[var(--v-chart-tick)]">
+                  <td key={key} data-label={key} className="px-2 py-2 text-right text-[var(--v-chart-tick)]">
                     {typeof item.metrics[key] === 'number'
                       ? (item.metrics[key] as number).toLocaleString()
                       : item.metrics[key]}

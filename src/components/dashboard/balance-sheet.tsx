@@ -53,7 +53,7 @@ export const BalanceSheet = ({
   const totalLiabilitiesAndEquity = totalLiabilities + totalEquity;
 
   return (
-    <div className="w-full min-w-0 overflow-x-auto rounded-xl border border-[var(--v-chart-card-border)] bg-white p-3 text-[var(--v-chart-fg)] sm:p-4 dark:bg-[var(--v-chart-card-bg)]">
+    <div className="w-full min-w-0 break-words rounded-xl border border-[var(--v-chart-card-border)] bg-white p-3 text-[var(--v-chart-fg)] sm:p-4 dark:bg-[var(--v-chart-card-bg)]">
       <div className="mb-4">
         <h3 className="font-mono text-sm font-semibold text-[var(--v-chart-fg)] mb-1">{title}</h3>
         <p className="font-mono text-xs text-[var(--v-chart-muted)]">
@@ -61,7 +61,7 @@ export const BalanceSheet = ({
         </p>
       </div>
 
-      <div className="min-w-[17rem] space-y-4 text-xs font-mono sm:min-w-0">
+      <div className="min-w-0 space-y-4 text-xs font-mono sm:min-w-0">
         {/* ASSETS */}
         <div>
           <h4 className="mb-2 font-bold uppercase text-[var(--v-chart-fg)]">Assets</h4>

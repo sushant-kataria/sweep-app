@@ -117,7 +117,7 @@ export function MetroDetailView({ metro }: { metro: MetroSummary }) {
         </p>
       </div>
 
-      <p className="sw-sub">Select a ZIP for details. Monthly rent assumes 0.7% of sale price.</p><div className="overflow-x-auto rounded-xl border border-[var(--v-border)]">
+      <p className="sw-sub">Select a ZIP for details. Monthly rent assumes 0.7% of sale price.</p><div className="sw-metro rounded-xl border border-[var(--v-border)]">
         <table className="finance-screen-table w-full min-w-[720px] text-sm">
           <thead>
             <tr>
@@ -139,13 +139,13 @@ export function MetroDetailView({ metro }: { metro: MetroSummary }) {
                     {z.zip}
                   </Link>
                 </td>
-                <td>{z.city ?? 'N/A'}</td>
-                <td className="text-right">{formatUsd(z.medianSalePrice, true)}</td>
-                <td className="text-right">{formatUsd(z.estMonthlyRent)}</td>
-                <td className="text-right">{formatYield(z.grossYield)}</td>
-                <td className="text-right">{formatDom(z.medianDom)}</td>
-                <td className="text-right">{formatPct(z.priceYoy != null ? z.priceYoy * 100 : null)}</td>
-                <td className="text-right">{z.dealScore}</td>
+                <td data-label="City">{z.city ?? 'N/A'}</td>
+                <td data-label="Median price" className="text-right">{formatUsd(z.medianSalePrice, true)}</td>
+                <td data-label="Est. rent" className="text-right">{formatUsd(z.estMonthlyRent)}</td>
+                <td data-label="Yield" className="text-right">{formatYield(z.grossYield)}</td>
+                <td data-label="Days listed" className="text-right">{formatDom(z.medianDom)}</td>
+                <td data-label="Price YoY" className="text-right">{formatPct(z.priceYoy != null ? z.priceYoy * 100 : null)}</td>
+                <td data-label="Deal score" className="text-right">{z.dealScore}</td>
               </tr>
             ))}
           </tbody>

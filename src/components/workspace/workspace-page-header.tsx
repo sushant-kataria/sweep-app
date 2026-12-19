@@ -3,11 +3,10 @@
 import { useSweepTheme } from '@/hooks/use-sweep-theme';
 import Link from 'next/link';
 import { useState } from 'react';
-import { ChevronLeft, Menu, Moon, Sun } from 'lucide-react';
+import { Menu, Moon, Sun } from 'lucide-react';
 import { AuthButton } from '@/components/auth/auth-button';
 import { SweepMobileMenu } from '@/components/sweep-mobile-menu';
 import { SweepHeaderNav } from '@/components/sweep-header-nav';
-import { SweepLogo } from '@/components/sweep-logo';
 
 type Props = {
   theme: 'dark' | 'light';
@@ -31,12 +30,8 @@ export function WorkspacePageHeader({ theme, onToggleTheme, backHref = '/' }: Pr
             >
               <Menu className="h-[1.125rem] w-[1.125rem]" strokeWidth={2} />
             </button>
-            <Link href={backHref} className="grok-ghost-btn" aria-label="Back to home">
-              <ChevronLeft className="h-4 w-4" />
-            </Link>
-            <Link href="/" className="grok-header-home">
-              <SweepLogo className="h-7 w-7" showWordmark={false} />
-            </Link>
+            <Link href="/" className="grok-header-home sweep-word" aria-label="Sweep home">Sweep</Link>
+            {backHref!=='/' && <Link href={backHref} className="sw-parent">{backHref.startsWith('/real-estate')?'Real estate':'Screens'}</Link>}
           </div>
           <div className="grok-header-slot grok-header-slot--center">
             <SweepHeaderNav />

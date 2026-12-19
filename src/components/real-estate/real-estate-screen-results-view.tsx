@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
-import { Download, Loader2 } from 'lucide-react';
+import { ScreenLoading } from '@/components/workspace/screen-loading';
+import { Download } from 'lucide-react';
 import { FreeSampleBadge, FreeSampleBanner } from '@/components/auth/free-sample-banner';
 import { WorkspacePageHeader } from '@/components/workspace/workspace-page-header';
 import { useSweepTheme } from '@/hooks/use-sweep-theme';
@@ -99,9 +100,7 @@ export function RealEstateScreenResultsView({ screenId, backHref = '/real-estate
       <main className="finance-main">
         <section className="finance-report-panel finance-scroll mx-auto max-w-6xl p-4">
           {loading && !payload ? (
-            <div className="flex items-center justify-center gap-2 py-20 text-sm text-[var(--v-fg-3)]">
-              <Loader2 className="h-4 w-4 animate-spin" /> Loading screen…
-            </div>
+            <ScreenLoading property/>
           ) : error ? (
             <p className="py-10 text-center text-sm text-red-500">{error}</p>
           ) : payload ? (
