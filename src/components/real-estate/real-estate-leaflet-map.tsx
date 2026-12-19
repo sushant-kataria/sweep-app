@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MapPin, Search, X } from 'lucide-react';
 import {
-  Pane, Polygon, useMapEvents, CircleMarker,
+  Polygon, useMapEvents, CircleMarker,
   MapContainer,
   Popup,
   TileLayer,
@@ -61,8 +61,9 @@ function MapBase(){
   const [zoom,setZoom]=useState(map.getZoom());
   useMapEvents({zoomend:()=>setZoom(map.getZoom())});
   if(zoom>=6)return <TileLayer url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" maxNativeZoom={19} attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'/>;
-  return <Pane name="states" style={{zIndex:250,pointerEvents:"none"}}>{outlines.map((ring,i)=><Polygon key={i} positions={ring} interactive={false} pane="states"
-    pathOptions={{className:'estate-state',weight:1,fillOpacity:1}} />)}</Pane>;
+  return <>{outlines.map((ring,i)=><Polygon key={i} positions={ring} interactive={false}
+    className="estate-state" weight={1} fillOpacity={1}
+    eventHandlers={{add:event=>event.target.bringToBack()}} />)}</>;
 }
 
 function MapInvalidateSize() {
