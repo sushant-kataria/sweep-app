@@ -970,6 +970,7 @@ export const PromptInputSubmit = ({
 };
 
 interface SpeechRecognition extends EventTarget {
+  abort(): void;
   continuous: boolean;
   interimResults: boolean;
   lang: string;

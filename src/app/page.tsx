@@ -4,6 +4,7 @@ import Markdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { memo, isValidElement } from 'react';
 import './ask.css';
+import { VoiceSession } from '@/components/voice-session';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useChat } from '@ai-sdk/react';
@@ -415,6 +416,7 @@ function ChatComposer({
   isStreaming,
   isListening,
   toggleVoice,
+  openVoice,
   onSubmit,
   onStop,
   inputRef,
@@ -429,6 +431,7 @@ function ChatComposer({
   isStreaming?: boolean;
   isListening: boolean;
   toggleVoice: () => void;
+  openVoice: () => void;
   onSubmit: (e: React.FormEvent) => void;
   onStop: () => void;
   inputRef?: React.RefObject<HTMLTextAreaElement | null>;
@@ -507,7 +510,11 @@ function ChatComposer({
           >
             {isListening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
           </button>
-          {isStreaming ? (
+          {!isStreaming && !input.trim() ? (
+            <button type="button" className="grok-send-btn" aria-label="Start voice conversation" title="Voice conversation" onClick={openVoice}>
+              <AudioLines size={21}/>
+            </button>
+          ) : isStreaming ? (
             <button
               type="button"
               onClick={onStop}
@@ -729,6 +736,8 @@ function Chat({
   useEffect(()=>{mainRef.current?.scrollTo(0,0);if(!chatting)setShowDashboard(false)},[workspace,chatting]);
   const openThread=(id:string)=>{window.location.hash='ask';onSelectConv(id)};
 
+  const [voiceOpen, setVoiceOpen] = useState(false);
+  useEffect(() => { if (!chatting) setVoiceOpen(false); }, [chatting]);
   const composer = (
     <ChatComposer
       mode={mode}
@@ -741,6 +750,7 @@ function Chat({
       isStreaming={isLoading}
       isListening={isListening}
       toggleVoice={toggleVoice}
+      openVoice={() => { recRefForPage.current?.abort(); setVoiceOpen(true); }}
       onSubmit={handleSubmit}
       onStop={handleStop}
       inputRef={chatInputRef}
@@ -986,6 +996,19 @@ function Chat({
           )}
         </div>
       </main>
+      {chatting && voiceOpen && (
+        <VoiceSession
+          status={status}
+          error={error}
+          answer={latest?.role === 'assistant' ? getMessageText(latest) : ''}
+          ask={text => {
+            isNearBottomRef.current = true;
+            return sendMessage({text}, {body: {mode: 'chat', voice: true}});
+          }}
+          stop={handleStop}
+          close={() => setVoiceOpen(false)}
+        />
+      )}
 
       {/* MOBILE DASHBOARD SHEET */}
       {inThread && showDashboard && hasDashboardItems && (

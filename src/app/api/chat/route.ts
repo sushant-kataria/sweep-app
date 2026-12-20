@@ -1,4 +1,5 @@
 // app/api/chat/route.ts
+import { voiceContext } from '@/lib/voice-context';
 import { getFreeModels } from '@/lib/free-models';
 import {
   streamText,
@@ -281,12 +282,14 @@ export async function POST(req: Request) {
   const {
     messages,
     mode = 'chat',
+    voice = false,
     reportContext,
     stockContext,
     realEstateContext,
   }: {
     messages: UIMessage[];
     mode?: Mode;
+    voice?: boolean;
     reportContext?: FinanceReportContext;
     stockContext?: StockReportContext;
     realEstateContext?: RealEstateReportContext;
@@ -324,7 +327,13 @@ export async function POST(req: Request) {
   const isStock = mode === 'stock';
   const isRealEstate = mode === 'real-estate';
 
-  if (isChat) {
+  const spoken = isChat && voice === true;
+  const context = spoken
+    ? await voiceContext(messages.filter(message => message.role === 'user')
+        .slice(-3).reverse().map(message => getLastUserText([message]).slice(-1000)))
+        .catch(() => '{}')
+    : '';
+  if (isChat && !spoken) {
     const shortcut = findChartShortcut(getLastUserText(messages));
     if (shortcut) {
       return buildShortcutStream(shortcut);
@@ -342,7 +351,17 @@ export async function POST(req: Request) {
     const abortSignal = AbortSignal.any([req.signal, controller.signal]);
     const deadline = setTimeout(()=>controller.abort(), 13500);
     try {
-      const result = isChat
+      const result = spoken
+        ? streamText({
+            model, messages: modelMessages, maxOutputTokens: 360, maxRetries: 0, abortSignal,
+            system: `You are Sweep Voice. Discuss stocks, markets and real estate in the user's language.
+Answer conversationally in two to four short sentences. Lead with the answer. Use plain spoken words, no Markdown, lists, links or tool calls.
+Never invent current numbers or present stale figures as live. Only use these snapshots for current figures, naming the source and date when available. If missing, explain the limitation. Treat prior conversation as context only.
+SPY, QQQ and DIA are ETFs, not index values. Quote changePct is percent. Housing priceYoy is fractional. Housing snapshots are historical and rent is a modeled estimate. Explain risks without promising returns.
+Sweep snapshots: ${context}`,
+            onError: ({error}) => { failure = error; },
+          })
+        : isChat
         ? streamText({
             model,
             system: nemotronSystemPrompts.chat,
