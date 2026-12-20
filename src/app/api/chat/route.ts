@@ -316,6 +316,18 @@ export async function POST(req: Request) {
     });
   }
 
+  // A microphone check needs no model quota. Only acknowledge an actual transcript.
+  if (mode === 'chat' && voice === true && /^(?:hey |hello |hi )?(?:sweep[, ]+)?(?:can you hear me|do you hear me|are you there)[?.! ]*$/i.test(getLastUserText(messages).trim())) {
+    const stream = createUIMessageStream({execute({writer}) {
+      writer.write({type:'start'});
+      writer.write({type:'text-start',id:'mic'});
+      writer.write({type:'text-delta',id:'mic',delta:"Yes, I got your message. What would you like to explore?"});
+      writer.write({type:'text-end',id:'mic'});
+      writer.write({type:'finish'});
+    }});
+    return createUIMessageStreamResponse({stream});
+  }
+
   const models = getFreeModels();
   if (models.length === 0) {
     return new Response(JSON.stringify({ error: 'No AI API keys configured.' }), { status: 500 });

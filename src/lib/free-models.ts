@@ -1,6 +1,6 @@
 import { createOpenAI } from '@ai-sdk/openai';
 
-const ids = ['openrouter/free', 'openai/gpt-oss-120b:free', 'nvidia/nemotron-3-ultra-550b-a55b:free'];
+const ids = ['openrouter/free', 'google/gemma-4-26b-a4b-it:free', 'nvidia/nemotron-3.5-lightning:free', 'liquid/lfm-3-1.7b:free'];
 const baseURL = 'https://openrouter.ai/api/v1';
 
 // Enforce zero pricing at the transport boundary, including SDK retries and tool steps.

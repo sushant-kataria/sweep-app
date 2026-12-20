@@ -10,6 +10,7 @@ import {
   Volume2,
 } from 'lucide-react';
 import './voice-session.css';
+import { DeviceVoice } from '@/lib/device-voice';
 
 type Props = {
   status: string;
@@ -19,8 +20,17 @@ type Props = {
   stop: () => void;
   close: () => void;
 };
-type Phase = 'Ready' | 'Listening' | 'Thinking' | 'Speaking' | 'Paused';
+type Phase =
+  | 'Loading'
+  | 'Transcribing'
+  | 'Ready'
+  | 'Listening'
+  | 'Thinking'
+  | 'Speaking'
+  | 'Paused';
 type Turn = {
+  speech?: string;
+  fallback?: boolean;
   offset: number;
   pending: number;
   complete: boolean;
@@ -36,6 +46,10 @@ export function VoiceSession({
   stop,
   close,
 }: Props) {
+  const [device] = useState(() => new DeviceVoice());
+  const [local, setLocal] = useState(false);
+  const [canRecord, setCanRecord] = useState(false);
+  const watchdog = useRef<number | undefined>(undefined);
   const dialog = useRef<HTMLDialogElement>(null);
   const recognition = useRef<InstanceType<Window['SpeechRecognition']> | null>(
     null,
@@ -58,6 +72,8 @@ export function VoiceSession({
   }, [stop]);
 
   const disconnect = useCallback(() => {
+    window.clearTimeout(watchdog.current);
+    device.cancel();
     window.clearTimeout(restart.current);
     window.clearTimeout(playbackTimeout.current);
     const rec = recognition.current;
@@ -69,7 +85,7 @@ export function VoiceSession({
       if (!current.complete) stopRef.current();
       window.speechSynthesis?.cancel();
     }
-  }, []);
+  }, [device]);
   const pause = useCallback(
     (message = '') => {
       disconnect();
@@ -81,9 +97,18 @@ export function VoiceSession({
   useEffect(() => {
     const modal = dialog.current!;
     modal.showModal();
-    setSupported(
-      Boolean(window.SpeechRecognition || window.webkitSpeechRecognition),
+    const native = Boolean(
+      window.SpeechRecognition || window.webkitSpeechRecognition,
     );
+    const offline = Boolean(
+      typeof navigator.mediaDevices?.getUserMedia === 'function' &&
+      window.AudioWorkletNode &&
+      window.Worker &&
+      window.WebAssembly,
+    );
+    setCanRecord(offline);
+    setLocal(!native && offline);
+    setSupported(native || offline);
     const hide = () => {
       if (document.hidden)
         pause('Voice paused while Sweep was in the background.');
@@ -94,9 +119,10 @@ export function VoiceSession({
       document.removeEventListener('visibilitychange', hide);
       window.removeEventListener('pagehide', disconnect);
       disconnect();
+      device.dispose();
       modal.close();
     };
-  }, [disconnect, pause]);
+  }, [disconnect, pause, device]);
   useEffect(() => {
     const el = captions.current;
     if (el) el.scrollTop = el.scrollHeight;
@@ -124,15 +150,27 @@ export function VoiceSession({
     });
   }
 
+  function switchInput() {
+    if (canRecord) {
+      setLocal(true);
+      pause(
+        'Browser recognition did not respond. Tap Use device mic to transcribe on this device.',
+      );
+    } else pause('Open Sweep in a full browser with microphone access.');
+  }
   function listen() {
     if (document.hidden) return;
     disconnect();
     setNote('');
     setReplay(false);
+    if (local) {
+      void device.record(lang, setPhase, (text) => submit(text, true), pause);
+      return;
+    }
     const Recognition =
       window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!Recognition) {
-      pause('Use keyboard dictation below.');
+      switchInput();
       return;
     }
     try {
@@ -144,6 +182,7 @@ export function VoiceSession({
       let finalText = '';
       rec.onresult = (e) => {
         if (recognition.current !== rec) return;
+        window.clearTimeout(watchdog.current);
         const results = Array.from(e.results);
         setQuestion(
           results
@@ -156,42 +195,61 @@ export function VoiceSession({
           .map((r) => r[0].transcript)
           .join(' ')
           .trim();
-        if (finalText) rec.stop();
+        if (finalText) {
+          recognition.current = null;
+          rec.stop();
+          submit(finalText, true);
+        } else watchdog.current = window.setTimeout(switchInput, 8000);
       };
       rec.onerror = (e) => {
         if (recognition.current !== rec) return;
-        const hints: Record<string, string> = {
-          'not-allowed':
-            'Allow microphone and speech access in your browser, then try again.',
-          'no-speech': 'No speech detected. Tap the mic when you’re ready.',
-          'audio-capture':
-            'Check that your microphone is connected and available.',
-          network:
-            'Speech recognition is offline. Try keyboard dictation below.',
-        };
-        pause(
-          hints[e.error] ||
-            'Speech input unavailable. Use keyboard dictation below.',
-        );
+        if (e.error === 'not-allowed') {
+          if (canRecord) setLocal(true);
+          pause(
+            'Allow microphone access in browser settings. You can also use the device mic without browser speech recognition.',
+          );
+        } else if (e.error === 'audio-capture')
+          pause('Check that your microphone is connected and available.');
+        else switchInput();
       };
       rec.onend = () => {
         if (recognition.current !== rec) return;
         recognition.current = null;
-        if (finalText) submit(finalText, true);
-        else pause('Tap the mic to resume.');
+        switchInput();
       };
       setPhase('Listening');
+      watchdog.current = window.setTimeout(switchInput, 8500);
       rec.start();
     } catch {
-      pause(
-        'Microphone unavailable. Check permissions or use keyboard dictation.',
-      );
+      switchInput();
     }
   }
 
   function finish(current: Turn) {
     if (turn.current !== current || !current.complete || current.pending)
       return;
+    if (
+      current.blocked &&
+      !current.fallback &&
+      current.speech &&
+      lang !== 'hi-IN'
+    ) {
+      current.fallback = true;
+      current.pending = 1;
+      setPhase('Speaking');
+      const settle = (ok: boolean) => {
+        if (turn.current !== current) return;
+        current.blocked = !ok;
+        current.pending = 0;
+        finish(current);
+      };
+      device.play(
+        current.speech,
+        () => settle(true),
+        () => settle(false),
+      );
+      return;
+    }
     if (current.blocked) {
       turn.current = null;
       setPhase('Paused');
@@ -259,6 +317,7 @@ export function VoiceSession({
       );
       return;
     }
+    current.speech = answer;
     setReply(answer);
     current.complete = status === 'ready';
     if (current.complete && !answer.trim()) {
@@ -313,6 +372,12 @@ export function VoiceSession({
           {question && <p>{question}</p>}
           {reply && <strong>{reply}</strong>}
         </div>
+        {phase === 'Loading' && (
+          <p>
+            Preparing on-device recognition. The first download can take a
+            minute.
+          </p>
+        )}
         {note && <p role="alert">{note}</p>}
         {replay && (
           <button
@@ -322,6 +387,7 @@ export function VoiceSession({
                 pending: 0,
                 blocked: false,
                 handsFree: false,
+                speech: reply,
                 offset: reply.length,
               };
               turn.current = current;
@@ -356,6 +422,18 @@ export function VoiceSession({
           </form>
         )}
         <div className="voice-buttons">
+          {canRecord &&
+            idle &&
+            (window.SpeechRecognition || window.webkitSpeechRecognition) && (
+              <button
+                onClick={() => {
+                  setLocal(!local);
+                  setNote('');
+                }}
+              >
+                {local ? 'Browser mic' : 'Device mic'}
+              </button>
+            )}
           {!supported && !idle && (
             <button onClick={() => pause()}>
               <Pause />
@@ -366,6 +444,11 @@ export function VoiceSession({
             (idle ? (
               <button
                 onClick={() => {
+                  try {
+                    device.unlock();
+                  } catch {
+                    /* Native voice may still be available. */
+                  }
                   // Initialize mobile speech output in the same user gesture as microphone access.
                   if (
                     window.speechSynthesis &&
@@ -378,7 +461,12 @@ export function VoiceSession({
                   listen();
                 }}
               >
-                <Mic /> {phase === 'Ready' ? 'Start talking' : 'Resume'}
+                <Mic />{' '}
+                {local
+                  ? 'Use device mic'
+                  : phase === 'Ready'
+                    ? 'Start talking'
+                    : 'Resume'}
               </button>
             ) : (
               <button onClick={() => pause()}>
@@ -386,7 +474,7 @@ export function VoiceSession({
                 Pause
               </button>
             ))}
-          {!idle && supported && phase !== 'Listening' && (
+          {supported && (phase === 'Speaking' || phase === 'Thinking') && (
             <button onClick={listen}>
               <Mic />
               Interrupt
@@ -397,8 +485,10 @@ export function VoiceSession({
           </button>
         </div>
         <small>
-          {!supported ? 'Use keyboard dictation in this browser. ' : ''}Your
-          browser may process speech remotely. Transcripts appear in chat.
+          {local
+            ? 'Device mic keeps audio local. First download about 65 MB.'
+            : 'Browser speech may process audio remotely.'}{' '}
+          Transcripts appear in chat. English backup audio may download 21 MB.
           Verify financial figures.
         </small>
       </footer>
