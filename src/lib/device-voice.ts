@@ -35,22 +35,27 @@ export class DeviceVoice {
       this.transcriber?.terminate();
       this.transcriber = undefined;
     }
-    this.speaker?.terminate();
-    this.speaker = undefined;
+    if (this.speaker?.onmessage) {
+      this.speaker.terminate();
+      this.speaker = undefined;
+    }
   }
   dispose() {
     this.cancel();
     this.transcriber?.terminate();
     this.transcriber = undefined;
+    this.speaker?.terminate();
+    this.speaker = undefined;
     this.loaded = false;
     void this.context?.close();
     this.context = undefined;
     this.worklet = undefined;
   }
-  async record(
-    lang: string,
-    phase: (name: 'Listening' | 'Loading' | 'Transcribing') => void,
-    done: (text: string) => void,
+  // Capture once while native recognition runs. Only load Whisper when needed.
+  async capture(
+    ready: () => void,
+    level: (rms: number) => void,
+    done: (samples: Float32Array) => void,
     fail: (message: string) => void,
   ) {
     const id = this.generation;
@@ -64,23 +69,6 @@ export class DeviceVoice {
     try {
       this.unlock();
       const ctx = this.context!;
-      phase('Loading');
-      if (!this.loaded) {
-        const worker = (this.transcriber = new Worker('/sweep-transcribe.js', {
-          type: 'module',
-        }));
-        timeout(
-          150000,
-          'Voice download timed out. Check your connection and retry.',
-        );
-        await new Promise<void>((resolve, reject) => {
-          worker.onmessage = (e) => (e.data.ready ? resolve() : reject());
-          worker.onerror = reject;
-        });
-        if (!active()) return;
-        this.loaded = true;
-      }
-      window.clearTimeout(this.deadline);
       this.worklet ??= ctx.audioWorklet.addModule('/sweep-capture.js');
       await this.worklet;
       if (!active()) return;
@@ -98,13 +86,14 @@ export class DeviceVoice {
       this.recorder = stream;
       await ctx.resume();
       if (!active()) return;
-      phase('Listening');
+      ready();
       const source = ctx.createMediaStreamSource(stream);
       const processor = (this.processor = new AudioWorkletNode(
         ctx,
         'sweep-capture',
       ));
       const frames: Float32Array[] = [];
+      let firstSpeech = Infinity;
       let voiced = 0,
         quiet = 0;
       timeout(25000, 'No audio detected. Check your microphone and try again.');
@@ -114,7 +103,9 @@ export class DeviceVoice {
         const rms = Math.sqrt(
           frame.reduce((sum, v) => sum + v * v, 0) / frame.length,
         );
+        level(rms);
         if (rms > 0.012) {
+          if (!voiced) firstSpeech = Math.max(0, frames.length - 8);
           voiced++;
           quiet = 0;
         } else quiet++;
@@ -123,46 +114,98 @@ export class DeviceVoice {
             fail('No speech detected. Tap Resume when ready.');
           return;
         }
-        if (quiet < 19 && frames.length < 500) return;
+        if (quiet < 14 && frames.length < 500) return;
         this.releaseMic();
-        phase('Transcribing');
-        timeout(60000, 'Transcription timed out. Try a shorter question.');
-        const worker = this.transcriber!;
-        worker.onerror = () => {
-          if (active()) {
-            this.loaded = false;
-            fail('Voice engine stopped. Tap Resume to reload.');
-          }
-        };
-        worker.onmessage = (e) => {
-          if (!active()) return;
-          window.clearTimeout(this.deadline);
-          if (!e.data.text) {
-            fail('Could not understand that. Please repeat.');
-            return;
-          }
-          done(e.data.text);
-        };
-        const samples = new Float32Array(frames.length * 640);
+        window.clearTimeout(this.deadline);
+        level(0);
+        // Keep a short lead-in, dropping extended silence before speech.
+        const start = Math.max(0, frames.length - voiced - quiet - 12);
+        const trimmed = frames.slice(Math.min(start, firstSpeech));
+        const samples = new Float32Array(trimmed.length * 640);
         for (let i = 0; i < samples.length; i++) {
-          const input = frames[Math.floor(i / 640)];
+          const input = trimmed[Math.floor(i / 640)];
           samples[i] = input[Math.floor(((i % 640) * input.length) / 640)];
         }
-        worker.postMessage({ samples, lang }, [samples.buffer]);
+        done(samples);
       };
       source.connect(processor).connect(ctx.destination);
     } catch (error) {
       if (!active()) return;
-      if (error instanceof DOMException && error.name === 'NotAllowedError')
-        fail('Allow microphone access in your site settings, then tap Resume.');
-      else
+      this.releaseMic();
+      fail(
+        error instanceof DOMException && error.name === 'NotAllowedError'
+          ? 'Allow microphone access in your browser settings, then tap Resume.'
+          : 'Check your microphone and tap Resume.',
+      );
+    }
+  }
+
+  async transcribe(
+    samples: Float32Array,
+    lang: string,
+    phase: (name: 'Loading' | 'Transcribing') => void,
+    done: (text: string) => void,
+    fail: (message: string) => void,
+  ) {
+    const id = this.generation;
+    const active = () => id === this.generation;
+    const timeout = (ms: number, message: string) => {
+      window.clearTimeout(this.deadline);
+      this.deadline = window.setTimeout(() => {
+        if (active()) fail(message);
+      }, ms);
+    };
+    try {
+      if (!this.loaded) phase('Loading');
+      if (!this.loaded) {
+        const worker = (this.transcriber = new Worker('/sweep-transcribe.js', {
+          type: 'module',
+        }));
+        timeout(
+          150000,
+          'Voice download timed out. Check your connection and retry.',
+        );
+        await new Promise<void>((resolve, reject) => {
+          worker.onmessage = (e) => (e.data.ready ? resolve() : reject());
+          worker.onerror = reject;
+        });
+        if (!active()) return;
+        this.loaded = true;
+      }
+      window.clearTimeout(this.deadline);
+      phase('Transcribing');
+      timeout(60000, 'Transcription timed out. Try a shorter question.');
+      const worker = this.transcriber!;
+      worker.onerror = () => {
+        if (active()) {
+          this.loaded = false;
+          fail('Voice engine stopped. Tap Resume to reload.');
+        }
+      };
+      worker.onmessage = (e) => {
+        if (!active()) return;
+        window.clearTimeout(this.deadline);
+        if (!e.data.text) {
+          fail('Could not understand that. Please repeat.');
+          return;
+        }
+        done(e.data.text);
+      };
+      worker.postMessage({ samples, lang }, [samples.buffer]);
+    } catch {
+      if (active())
         fail(
-          this.loaded
-            ? 'Cannot start the microphone. Check device access and tap Resume.'
-            : 'Could not load the voice model. Check your connection, then retry.',
+          'Could not load the voice model. Check your connection and retry.',
         );
     }
   }
+
+  prepareSpeaker() {
+    if (!this.speaker)
+      this.speaker = new Worker('/sweep-speak.js', { type: 'module' });
+    return this.speaker;
+  }
+
   play(text: string, done: () => void, failed: () => void) {
     const id = this.generation;
     const fail = () => {
@@ -171,15 +214,15 @@ export class DeviceVoice {
     try {
       this.unlock();
       const ctx = this.context!;
-      const worker = (this.speaker = new Worker('/sweep-speak.js', {
-        type: 'module',
-      }));
+      const worker = this.prepareSpeaker();
       this.deadline = window.setTimeout(fail, 75000);
       worker.onerror = fail;
       worker.onmessage = async (e) => {
         if (id !== this.generation) return;
         try {
           if (!e.data) throw Error();
+          worker.onmessage = null;
+          worker.onerror = null;
           const audio = await ctx.decodeAudioData(e.data);
           if (id !== this.generation) return;
           if (ctx.state !== 'running') throw Error();

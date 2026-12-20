@@ -140,7 +140,7 @@
   opacity: 0.4;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .voice-orb:is([data-state='Listening'], [data-state='Speaking']) {
+  .voice-orb[data-state='Speaking'] {
     animation: voice-breathe 1.6s ease-in-out infinite alternate;
   }
   .voice-orb[data-state='Speaking'] {
@@ -207,5 +207,54 @@
   }
   .sweep-voice .voice-buttons {
     gap: 5px;
+  }
+}
+
+.speech-wave {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  height: 58px;
+}
+.speech-wave i {
+  display: block;
+  width: 5px;
+  height: 12px;
+  border-radius: 12px;
+  background: white;
+}
+.speech-wave i:nth-child(even) {
+  height: 23px;
+}
+.speech-wave i:nth-child(3) {
+  height: 33px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .voice-orb[data-state='Listening'] {
+    transition:
+      transform 100ms ease-out,
+      filter 100ms;
+    transform: scale(calc(1 + var(--voice-level, 0) * 0.095));
+    filter: saturate(calc(1 + var(--voice-level, 0) * 0.55));
+  }
+  .voice-orb[data-state='Listening'] i {
+    transform: scaleY(calc(1 + var(--voice-level, 0) * 1.1));
+    transition: transform 100ms;
+  }
+  .voice-orb[data-state='Listening'] i:nth-child(even) {
+    transition-duration: 170ms;
+  }
+  .voice-orb[data-state='Listening'] i:nth-child(3) {
+    transition-duration: 60ms;
+  }
+}
+@media (max-height: 600px) {
+  .sweep-voice .voice-orb[data-state='Listening'] {
+    display: grid;
+    height: 60px;
+    margin: 4px;
+  }
+  .speech-wave {
+    scale: 0.65;
   }
 }

@@ -47,7 +47,12 @@ export function VoiceSession({
   close,
 }: Props) {
   const [device] = useState(() => new DeviceVoice());
-  const [local, setLocal] = useState(false);
+  const preferDevice = useRef(false);
+  const orb = useRef<HTMLDivElement>(null);
+  const level = useCallback((rms: number) => {
+    const strength = Math.min(1, Math.sqrt(Math.max(0, rms - 0.008) * 7));
+    orb.current?.style.setProperty('--voice-level', strength.toFixed(3));
+  }, []);
   const [canRecord, setCanRecord] = useState(false);
   const watchdog = useRef<number | undefined>(undefined);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -74,6 +79,7 @@ export function VoiceSession({
   const disconnect = useCallback(() => {
     window.clearTimeout(watchdog.current);
     device.cancel();
+    level(0);
     window.clearTimeout(restart.current);
     window.clearTimeout(playbackTimeout.current);
     const rec = recognition.current;
@@ -85,7 +91,7 @@ export function VoiceSession({
       if (!current.complete) stopRef.current();
       window.speechSynthesis?.cancel();
     }
-  }, [device]);
+  }, [device, level]);
   const pause = useCallback(
     (message = '') => {
       disconnect();
@@ -107,7 +113,7 @@ export function VoiceSession({
       window.WebAssembly,
     );
     setCanRecord(offline);
-    setLocal(!native && offline);
+    preferDevice.current = !native && offline;
     setSupported(native || offline);
     const hide = () => {
       if (document.hidden)
@@ -136,6 +142,13 @@ export function VoiceSession({
     setDraft('');
     setReplay(false);
     setPhase('Thinking');
+    if (lang !== 'hi-IN' && !window.speechSynthesis?.getVoices().length) {
+      try {
+        device.prepareSpeaker();
+      } catch {
+        /* Native playback may still work. */
+      }
+    }
     const current = {
       offset: 0,
       pending: 0,
@@ -150,78 +163,92 @@ export function VoiceSession({
     });
   }
 
-  function switchInput() {
-    if (canRecord) {
-      setLocal(true);
-      pause(
-        'Browser recognition did not respond. Tap Use device mic to transcribe on this device.',
-      );
-    } else pause('Open Sweep in a full browser with microphone access.');
-  }
   function listen() {
     if (document.hidden) return;
     disconnect();
-    setNote('');
     setReplay(false);
-    if (local) {
-      void device.record(lang, setPhase, (text) => submit(text, true), pause);
-      return;
+    setNote('');
+    setPhase('Listening');
+    let buffered: Float32Array | undefined;
+    let captureError = '';
+    const deliver = (text: string) => {
+      window.clearTimeout(watchdog.current);
+      device.cancel();
+      level(0);
+      submit(text, true);
+    };
+    const fallback = () => {
+      window.clearTimeout(watchdog.current);
+      const native = recognition.current;
+      recognition.current = null;
+      native?.abort();
+      if (!canRecord || captureError) {
+        pause(captureError || 'Check microphone access and tap Resume.');
+        return;
+      }
+      preferDevice.current = true;
+      if (buffered) {
+        const samples = buffered;
+        buffered = undefined;
+        void device.transcribe(samples, lang, setPhase, deliver, pause);
+      }
+    };
+    // Keep the original utterance if native recognition stalls or fails mid-sentence.
+    if (canRecord) {
+      void device.capture(
+        () => setPhase('Listening'),
+        level,
+        (samples) => {
+          buffered = samples;
+          if (!recognition.current) fallback();
+          else {
+            window.clearTimeout(watchdog.current);
+            watchdog.current = window.setTimeout(fallback, 550);
+          }
+        },
+        (message) => {
+          captureError = message;
+          if (!recognition.current || message.startsWith('Allow microphone'))
+            pause(message);
+        },
+      );
     }
     const Recognition =
       window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!Recognition) {
-      switchInput();
-      return;
-    }
+    if (preferDevice.current || !Recognition) return;
     try {
       const rec = new Recognition();
       recognition.current = rec;
       rec.lang = lang;
-      rec.continuous = false;
       rec.interimResults = true;
-      let finalText = '';
+      rec.continuous = false;
       rec.onresult = (e) => {
         if (recognition.current !== rec) return;
-        window.clearTimeout(watchdog.current);
         const results = Array.from(e.results);
+        const finalText = results
+          .filter((r) => r.isFinal)
+          .map((r) => r[0].transcript)
+          .join(' ')
+          .trim();
         setQuestion(
           results
             .map((r) => r[0].transcript)
             .join(' ')
             .trim(),
         );
-        finalText = results
-          .filter((r) => r.isFinal)
-          .map((r) => r[0].transcript)
-          .join(' ')
-          .trim();
         if (finalText) {
           recognition.current = null;
           rec.stop();
-          submit(finalText, true);
-        } else watchdog.current = window.setTimeout(switchInput, 8000);
+          deliver(finalText);
+        }
       };
-      rec.onerror = (e) => {
-        if (recognition.current !== rec) return;
-        if (e.error === 'not-allowed') {
-          if (canRecord) setLocal(true);
-          pause(
-            'Allow microphone access in browser settings. You can also use the device mic without browser speech recognition.',
-          );
-        } else if (e.error === 'audio-capture')
-          pause('Check that your microphone is connected and available.');
-        else switchInput();
+      rec.onerror = rec.onend = () => {
+        if (recognition.current === rec) fallback();
       };
-      rec.onend = () => {
-        if (recognition.current !== rec) return;
-        recognition.current = null;
-        switchInput();
-      };
-      setPhase('Listening');
-      watchdog.current = window.setTimeout(switchInput, 8500);
+      watchdog.current = window.setTimeout(fallback, canRecord ? 21000 : 12000);
       rec.start();
     } catch {
-      switchInput();
+      fallback();
     }
   }
 
@@ -259,7 +286,7 @@ export function VoiceSession({
     }
     turn.current = null;
     if (current.handsFree) {
-      restart.current = window.setTimeout(listen, 350);
+      restart.current = window.setTimeout(listen, 180);
     } else setPhase('Paused');
   }
 
@@ -271,6 +298,16 @@ export function VoiceSession({
     }
     const audio = new SpeechSynthesisUtterance(text.replace(/[*#`]/g, ''));
     audio.lang = lang;
+    const voices = window.speechSynthesis.getVoices();
+    const matches = voices.filter(
+      (v) => v.lang.replace('_', '-').toLowerCase() === lang.toLowerCase(),
+    );
+    const preferred = matches.find((v) =>
+      /natural|enhanced|premium|neural/i.test(v.name),
+    );
+    audio.voice =
+      preferred ?? matches.find((v) => v.default) ?? matches[0] ?? null;
+    audio.rate = 1.04;
     current.pending++;
     setPhase('Speaking');
     audio.onend = () => {
@@ -291,7 +328,7 @@ export function VoiceSession({
     audio.onerror = blocked;
     // Some mobile engines silently reject playback until the user taps Play.
     if (current.pending === 1) {
-      playbackTimeout.current = window.setTimeout(blocked, 6000);
+      playbackTimeout.current = window.setTimeout(blocked, 2800);
       audio.onstart = () => {
         if (turn.current === current)
           window.clearTimeout(playbackTimeout.current);
@@ -361,8 +398,12 @@ export function VoiceSession({
         </select>
       </header>
       <section>
-        <div className="voice-orb" data-state={phase} aria-hidden>
-          <AudioLines size={56} />
+        <div ref={orb} className="voice-orb" data-state={phase} aria-hidden>
+          <span className="speech-wave">
+            {[0, 1, 2, 3, 4].map((i) => (
+              <i key={i} />
+            ))}
+          </span>
         </div>
         <h2 role="status">{phase === 'Ready' ? 'Let’s talk' : phase}</h2>
         <div className="voice-transcript" ref={captions}>
@@ -422,18 +463,6 @@ export function VoiceSession({
           </form>
         )}
         <div className="voice-buttons">
-          {canRecord &&
-            idle &&
-            (window.SpeechRecognition || window.webkitSpeechRecognition) && (
-              <button
-                onClick={() => {
-                  setLocal(!local);
-                  setNote('');
-                }}
-              >
-                {local ? 'Browser mic' : 'Device mic'}
-              </button>
-            )}
           {!supported && !idle && (
             <button onClick={() => pause()}>
               <Pause />
@@ -461,12 +490,7 @@ export function VoiceSession({
                   listen();
                 }}
               >
-                <Mic />{' '}
-                {local
-                  ? 'Use device mic'
-                  : phase === 'Ready'
-                    ? 'Start talking'
-                    : 'Resume'}
+                <Mic /> {phase === 'Ready' ? 'Start talking' : 'Resume'}
               </button>
             ) : (
               <button onClick={() => pause()}>
@@ -485,11 +509,9 @@ export function VoiceSession({
           </button>
         </div>
         <small>
-          {local
-            ? 'Device mic keeps audio local. First download about 65 MB.'
-            : 'Browser speech may process audio remotely.'}{' '}
-          Transcripts appear in chat. English backup audio may download 21 MB.
-          Verify financial figures.
+          Browser speech may be processed remotely. Automatic device backup can
+          download 65 MB for recognition and 21 MB for English audio.
+          Transcripts appear in chat. Verify financial figures.
         </small>
       </footer>
     </dialog>
