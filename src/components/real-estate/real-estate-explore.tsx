@@ -2,8 +2,8 @@
 
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
-import { ArrowLeft, Calculator, ChevronRight, Search, MapPinned, Check, Plus } from 'lucide-react';
-import { formatDom, formatPct, formatUsd, formatYield } from '@/lib/real-estate-market/format';
+import { Calculator, ChevronRight, Search, MapPinned, Check, Plus } from 'lucide-react';
+import { formatDom, formatPct, formatUsd } from '@/lib/real-estate-market/format';
 import { searchRealEstateScreens } from '@/lib/real-estate-market/screens';
 import { publicPreview } from '@/lib/public-preview';
 import { FREE_SAMPLE_ROWS } from '@/lib/free-tier';
@@ -114,101 +114,4 @@ export function RealEstateExplore({ metros, mapMetrosLite, cityIndex, generatedA
       {!publicPreview && <RealEstateToolsGuide />}
     </details>
   </div>;
-}
-
-export function MetroDetailView({ metro }: { metro: MetroSummary }) {
-  return (
-    <div className="finance-explore estate-detail">
-      <div className="finance-explore-hero">
-        <h1 className="text-xl font-semibold text-[var(--v-fg)]">{metro.name}</h1>
-        <p className="mt-1 text-sm text-[var(--v-fg-3)]">
-          {metro.zipCount} ZIPs · Average price {formatUsd(metro.medianSalePrice)} · Est. rent {formatUsd(metro.medianRent)}/mo ·
-          Yield {formatYield(metro.medianYield)} · DOM {formatDom(metro.medianDom)} · YoY {formatPct(metro.priceYoy == null ? null : metro.priceYoy * 100)}
-        </p>
-      </div>
-
-      <div className="estate-tools">
-        <Link href={'/real-estate/map?metro='+metro.slug}><MapPinned/>Map this metro</Link>
-        <Link href={'/real-estate/deal-analyzer?price='+(metro.medianSalePrice??'')+'&rent='+(metro.medianRent??'')}><Calculator/>Analyze a deal</Link>
-      </div>
-      <p className="sw-sub">Select a ZIP for details. Monthly rent assumes 0.7% of sale price.</p><div className="sw-metro rounded-xl border border-[var(--v-border)]">
-        <table className="finance-screen-table w-full min-w-[720px] text-sm">
-          <thead>
-            <tr>
-              <th className="text-left">ZIP</th>
-              <th className="text-left">City</th>
-              <th className="text-right">Median price</th>
-              <th className="text-right">Est. rent</th>
-              <th className="text-right">Yield</th>
-              <th className="text-right">DOM</th>
-              <th className="text-right">Price YoY</th>
-              <th className="text-right">Deal score</th>
-            </tr>
-          </thead>
-          <tbody>
-            {metro.zips.map((z) => (
-              <tr key={z.zip}>
-                <td>
-                  <Link href={`/real-estate/zip/${z.zip}`} className="font-medium underline-offset-2 hover:underline">
-                    {z.zip}
-                  </Link>
-                </td>
-                <td data-label="City">{z.city ?? 'N/A'}</td>
-                <td data-label="Median price" className="text-right">{formatUsd(z.medianSalePrice, true)}</td>
-                <td data-label="Est. rent" className="text-right">{formatUsd(z.estMonthlyRent)}</td>
-                <td data-label="Yield" className="text-right">{formatYield(z.grossYield)}</td>
-                <td data-label="Days listed" className="text-right">{formatDom(z.medianDom)}</td>
-                <td data-label="Price YoY" className="text-right">{formatPct(z.priceYoy != null ? z.priceYoy * 100 : null)}</td>
-                <td data-label="Deal score" className="text-right">{z.dealScore}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  );
-}
-
-export function ZipDetailView({ zip }: { zip: import('@/lib/real-estate-market/types').ZipMarketRow }) {
-  return (
-    <div className="finance-explore estate-detail zip-detail">
-      <Link href={`/real-estate/markets/${zip.metroSlug}`} className="zip-back">
-        <ArrowLeft size={18} aria-hidden="true" />
-        Back to {zip.metro}
-      </Link>
-      <div className="finance-explore-hero">
-        <h1 className="text-xl font-semibold text-[var(--v-fg)]">
-          {zip.city ? `${zip.city}, ${zip.stateCode}` : `ZIP ${zip.zip}`}
-        </h1>
-        <p className="mt-1 text-sm text-[var(--v-fg-3)]">
-          ZIP {zip.zip} · {zip.metro} · Period ending {zip.periodEnd}
-        </p>
-      </div>
-
-      <div className="sw-stats grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {[
-          ['Median sale price', formatUsd(zip.medianSalePrice)],
-          ['Est. monthly rent', formatUsd(zip.estMonthlyRent)],
-          ['Gross yield', formatYield(zip.grossYield)],
-          ['Days on market', formatDom(zip.medianDom)],
-          ['Price YoY', formatPct(zip.priceYoy != null ? zip.priceYoy * 100 : null)],
-          ['Deal score', String(zip.dealScore)],
-        ].map(([label, value]) => (
-          <div key={label} className="rounded-xl border border-[var(--v-border)] bg-[var(--v-surface)] p-4">
-            <p className="text-[11px] uppercase tracking-wide text-[var(--v-fg-5)]">{label}</p>
-            <p className="mt-1 text-lg font-semibold text-[var(--v-fg)]">{value}</p>
-          </div>
-        ))}
-      </div>
-
-      <p className="zip-note">Estimated monthly rent assumes 0.7% of the median sale price.</p>
-      <Link
-        href={`/real-estate/deal-analyzer?price=${zip.medianSalePrice ?? ''}&rent=${zip.estMonthlyRent ?? ''}`}
-        className="zip-analyze"
-      >
-        <Calculator size={19} aria-hidden="true" />
-        Analyze this ZIP
-      </Link>
-    </div>
-  );
 }

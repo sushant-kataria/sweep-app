@@ -1,5 +1,9 @@
 'use client';
 
+import Markdown, { type Components } from 'react-markdown';
+import remarkGfm from 'remark-gfm';
+import { memo, isValidElement } from 'react';
+import './ask.css';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useChat } from '@ai-sdk/react';
@@ -107,8 +111,6 @@ const toolNameMap: Record<string, string> = {
   'tool-searchZillowListings': 'Searching properties',
 };
 
-const THINKING_WORDS = ['Analyzing...', 'Thinking...', 'Interpreting...', 'Researching...', 'Processing...', 'Reasoning...'];
-
 // ─── Storage ──────────────────────────────────────────────────────────────────
 
 function genId() { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
@@ -209,49 +211,28 @@ function exportChat(messages: any[], title: string) {
 
 // ─── Rendering ────────────────────────────────────────────────────────────────
 
-function renderInline(text: string): React.ReactNode {
-  const parts = text.split(/(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g);
-  return parts.map((p, i) => {
-    if (p.startsWith('**') && p.endsWith('**')) return <strong key={i}>{p.slice(2, -2)}</strong>;
-    if (p.startsWith('*') && p.endsWith('*')) return <em key={i}>{p.slice(1, -1)}</em>;
-    if (p.startsWith('`') && p.endsWith('`')) return (
-      <code key={i} className="px-1 py-0.5 rounded bg-[var(--v-code-hdr)] font-mono text-[0.85em] border border-[var(--v-border)]">
-        {p.slice(1, -1)}
-      </code>
-    );
-    return p;
-  });
-}
+const markdownComponents: Components = {
+  table: ({children}) => (
+    <div className="ask-table" tabIndex={0} role="region" aria-label="Response table">
+      <table>{children}</table>
+    </div>
+  ),
+  pre: ({children}) => {
+    if (!isValidElement<{className?: string; children?: string}>(children)) return <pre>{children}</pre>;
+    return <CodeBlock lang={children.props.className?.replace('language-', '') ?? ''}
+      code={String(children.props.children ?? '').replace(/\n$/, '')} />;
+  },
+  img: ({alt}) => <span>{alt}</span>,
+};
 
-function renderContent(raw: string | undefined | null): React.ReactNode {
-  if (!raw) return null;
-  const segments = raw.split(/(```[\s\S]*?```)/g);
-  return segments.map((seg, i) => {
-    const m = seg.match(/^```(\w*)\n?([\s\S]*?)```$/);
-    if (m) return <CodeBlock key={i} lang={m[1]} code={m[2].replace(/\n$/, '')} />;
-    if (!seg) return null;
-    const lines = seg.split('\n');
-    return (
-      <span key={i} className="block">
-        {lines.map((line, li) => {
-          const headingMatch = line.match(/^(#{1,6})\s+(.+)/);
-          if (headingMatch) {
-            const sizes = ['text-base font-bold mt-3', 'text-sm font-bold mt-2', 'text-sm font-semibold mt-2', 'text-sm font-medium mt-1', 'text-sm font-medium', 'text-sm font-medium'];
-            return <div key={li} className={sizes[headingMatch[1].length - 1]}>{renderInline(headingMatch[2])}</div>;
-          }
-          if (line.match(/^[-*+]\s+/)) {
-            return <div key={li} className="flex gap-2 my-0.5"><span className="shrink-0 text-[var(--v-fg-3)]">·</span><span>{renderInline(line.replace(/^[-*+]\s+/, ''))}</span></div>;
-          }
-          const numM = line.match(/^(\d+)\.\s+(.+)/);
-          if (numM) {
-            return <div key={li} className="flex gap-2 my-0.5"><span className="shrink-0 text-[var(--v-fg-3)]">{numM[1]}.</span><span>{renderInline(numM[2])}</span></div>;
-          }
-          if (!line.trim()) return <div key={li} className="h-2" />;
-          return <div key={li}>{renderInline(line)}</div>;
-        })}
-      </span>
-    );
-  });
+const Answer = memo(function Answer({text}: {text: string}) {
+  return <div className="ask-answer">
+    <Markdown skipHtml remarkPlugins={[remarkGfm]} components={markdownComponents}>{text}</Markdown>
+  </div>;
+});
+
+function renderContent(text?: string | null) {
+  return text ? <Answer text={text}/> : null;
 }
 
 const AAPL_STOCK_ITEMS = [
@@ -335,21 +316,10 @@ function renderTextWithInlineTools(text: string): React.ReactNode[] {
 
 // ─── Small components ─────────────────────────────────────────────────────────
 
-function ThinkingAnimation() {
-  const [wordIdx, setWordIdx] = useState(0);
-  const [fade, setFade] = useState(true);
-  useEffect(() => {
-    const iv = setInterval(() => {
-      setFade(false);
-      setTimeout(() => { setWordIdx(i => (i + 1) % THINKING_WORDS.length); setFade(true); }, 300);
-    }, 1600);
-    return () => clearInterval(iv);
-  }, []);
-  return (
-    <span className="text-sm text-[var(--v-fg-4)] transition-opacity duration-300" style={{ opacity: fade ? 1 : 0 }}>
-      {THINKING_WORDS[wordIdx]}
-    </span>
-  );
+function ThinkingAnimation({label}: {label?: string}) {
+  return <div className="ask-wait" role="status">
+    <AudioLines aria-hidden size={22}/>{label || 'Preparing your answer'}<span aria-hidden>•••</span>
+  </div>;
 }
 
 function getMessageText(message: { parts?: Array<{ type: string; text?: string }> }): string {
@@ -545,7 +515,7 @@ function Chat({
   const [showDashboard, setShowDashboard] = useState(false);
   const [hasDashboardItems, setHasDashboardItems] = useState(false);
   const [showMobileMenu, setShowMobileMenu] = useState(false);
-  const messagesEndRef = useRef<HTMLDivElement>(null);
+
   const mainRef = useRef<HTMLElement>(null);
   const chatInputRef = useRef<HTMLTextAreaElement>(null);
   const isNearBottomRef = useRef(true);
@@ -608,7 +578,8 @@ function Chat({
   }, []);
 
   useEffect(() => {
-    if (isNearBottomRef.current) messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    const main = mainRef.current;
+    if (main && isNearBottomRef.current) main.scrollTop = main.scrollHeight;
   }, [messages, status]);
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -658,7 +629,7 @@ function Chat({
     if (isBusy) return;
     setShowDashboard(false);
     isNearBottomRef.current = true;
-    await regenerate({ messageId }, { body: { mode } });
+    await regenerate({ messageId, body: { mode } });
   };
 
   const startEditingMessage = (messageId: string, text: string) => {
@@ -672,20 +643,10 @@ function Chat({
     setEditDraft('');
   };
 
-  const getLoadingSteps = () => {
-    if (!messages.length) return [];
-    const last = messages[messages.length - 1];
-    if (last.role !== 'assistant') return [];
-    const steps: Array<{ name: string; status: 'pending' | 'loading' | 'complete' }> = [];
-    last.parts.forEach((part: any) => {
-      if ('state' in part && part.type.startsWith('tool-')) {
-        const name = toolNameMap[part.type] || part.type.replace('tool-show', '');
-        const s = part.state === 'output-available' ? 'complete' : part.state === 'input-available' || part.state === 'input-streaming' ? 'loading' : 'pending';
-        steps.push({ name, status: s });
-      }
-    });
-    return steps;
-  };
+  const latest = messages.at(-1);
+  const activeTool = latest?.role === 'assistant' && latest.parts.find((part: {type: string; state?: string}) =>
+    part.type.startsWith('tool-') && (part.state === 'input-available' || part.state === 'input-streaming')
+  );
 
   const renderDashboardItems = (message: any) =>
     message.parts.map((part: any) => {
@@ -712,7 +673,7 @@ function Chat({
       return null;
     });
 
-  const loadingSteps = getLoadingSteps();
+
   const isLoading = status === 'streaming' || status === 'submitted';
   const placeholder = modes.find(m => m.id === mode)?.placeholder ?? 'Ask anything...';
   const suggestions = suggestionsByMode[mode];
@@ -806,12 +767,12 @@ function Chat({
             <HomeLanding key={workspace} view={workspace} conversations={convs} onSelect={openThread}/>
           ) : !inThread ? (
             <div className="sw-home sw-ask">
-              <div className="ask-brand"><AudioLines size={22}/>Sweep AI</div><h1>What are you researching?</h1>
+              <div className="ask-brand"><AudioLines size={22}/>Sweep AI</div><h1>What would you like to <em>explore?</em></h1>
               <ProGate feature="Sweep AI">
                 <ChatComposer
                   input={input}
                   setInput={setInput}
-                  placeholder="Ask about a company or concept"
+                  placeholder="Ask about a company, market or investment…"
                   isStreaming={isLoading}
                   isListening={isListening}
                   toggleVoice={toggleVoice}
@@ -829,7 +790,7 @@ function Chat({
             </div>
           ) : (
             /* MESSAGES */
-            <div className="pb-4 pt-4 sm:pt-6">
+            <div className="ask-thread pt-4 sm:pt-6">
               {messages.map((m, idx) => (
                 <div key={m.id + '-' + idx} className="grok-turn">
                   {m.role === 'user' && (
@@ -883,31 +844,7 @@ function Chat({
 
                   {m.role === 'assistant' && (
                     <div className="mt-4 space-y-4">
-                      {isLoading && idx === messages.length - 1 && !m.parts.some((p: any) => p.type === 'text') && loadingSteps.length === 0 && (
-                        <ThinkingAnimation />
-                      )}
-
-                      {isLoading && idx === messages.length - 1 && loadingSteps.length > 0 && (
-                        <div className="space-y-2 rounded-xl border border-[var(--v-border)] bg-[var(--v-surface)] px-3 py-2.5">
-                          {loadingSteps.map((step, i) => (
-                            <div key={i} className="flex items-center gap-2.5">
-                              {step.status === 'complete' ? (
-                                <div className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[var(--v-fg)]">
-                                  <Check className="h-2.5 w-2.5 text-[var(--v-bg)]" strokeWidth={3} />
-                                </div>
-                              ) : step.status === 'loading' ? (
-                                <div className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-[var(--v-border)] border-t-[var(--v-fg-3)]" />
-                              ) : (
-                                <div className="h-4 w-4 shrink-0 rounded-full border border-[var(--v-border)] bg-[var(--v-bg)]" />
-                              )}
-                              <span className={`text-xs ${step.status === 'complete' ? 'text-[var(--v-fg)]' : step.status === 'loading' ? 'text-[var(--v-fg-3)]' : 'text-[var(--v-fg-5)]'}`}>
-                                {step.name}
-                              </span>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-
+                      {getMessageText(m).trim() && <div className="ask-author"><AudioLines size={19}/>Sweep AI</div>}
                       <div className="grok-assistant-block space-y-4">
                         {m.parts.filter((p: any) => p.type === 'text').map((part: any, i: number) => {
                           const text = part.text as string;
@@ -973,6 +910,9 @@ function Chat({
                 </div>
               ))}
 
+              {isLoading && (activeTool || latest?.role !== 'assistant' || !getMessageText(latest).trim()) &&
+                <ThinkingAnimation label={activeTool ? toolNameMap[activeTool.type] : undefined}/>}
+
               {error && (
                 <div className="mt-4 p-4 bg-[var(--v-surface)] border border-[var(--v-border)] rounded-lg">
                   <p className="text-[var(--v-fg)] text-sm">
@@ -988,9 +928,9 @@ function Chat({
                   <button onClick={() => void regenerate({body:{mode}})} className="mt-2 text-xs text-[var(--v-fg-3)] hover:text-[var(--v-fg)] underline underline-offset-2 transition-colors">Try again</button>
                 </div>
               )}
-              <div ref={messagesEndRef} />
 
-              <div className="mt-6 space-y-2">
+
+              <div className="ask-footer mt-6 space-y-2">
                 <ModeSelector mode={mode} setMode={setMode} compact />
                 <ChatComposer
                   input={input}

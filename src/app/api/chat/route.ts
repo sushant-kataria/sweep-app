@@ -78,7 +78,9 @@ ACTIVE PROPERTY DATA:
 ${JSON.stringify(ctx)}`;
 }
 
-const CHAT_SYSTEM_PROMPT = `You are Sweep — a helpful AI assistant with dashboard tools. Answer naturally in plain text. Never use ** or * markdown.
+const TABLE_GUIDANCE = 'For requested tables and multi-item comparisons, use a GitHub Markdown table with a header, a separator row and one row per item. Leave a blank line before and after. Keep columns concise, include units, and never wrap the table in a code fence.';
+
+const CHAT_SYSTEM_PROMPT = `You are Sweep — a helpful AI assistant with dashboard tools. Lead with the answer. Use short paragraphs and headings for longer explanations. ${TABLE_GUIDANCE}
 
 Use visualization tools when they clearly help (charts, balance sheets). Use plain text for simple questions.
 
@@ -93,7 +95,7 @@ AAPL year-end USD: 2018:39, 2019:73, 2020:132, 2021:178, 2022:130, 2023:193, 202
 US market cap 2024 (trillions USD): Apple 3.5, Microsoft 3.1, NVIDIA 3.0, Amazon 2.1, Alphabet 2.0, Meta 1.4
 India market cap: Reliance ₹19L cr, TCS ₹13L cr, HDFC Bank ₹12L cr`;
 
-const nemotronSystemPrompts: Record<Mode, string> = {
+const nemotronSystemPrompts: Record<'chat' | 'search' | 'code', string> = {
   chat: CHAT_SYSTEM_PROMPT,
 
   search: `You are Sweep Search - a precise research assistant that delivers comprehensive, well-structured answers.
@@ -113,7 +115,7 @@ RESPONSE STYLE:
 - Be thorough but not padded - quality over length
 
 FORMATTING RULES:
-- NO markdown bold (**) or italic (*) formatting
+- ${TABLE_GUIDANCE}
 - Use plain text with - or • for lists
 - Numbers and data should be precise
 - Dates and sources add credibility
@@ -152,7 +154,7 @@ RESPONSE STYLE:
 FORMATTING RULES:
 - Always use proper code blocks with language tags
 - Keep explanatory text concise
-- NO markdown bold (**) or italic (*) outside code
+- ${TABLE_GUIDANCE}
 - Number steps when walking through multi-part solutions
 
 EXPERTISE:

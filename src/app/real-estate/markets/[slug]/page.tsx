@@ -1,7 +1,7 @@
 import { MarketHeader } from '@/components/workspace/workspace-page-header';
 import { notFound } from 'next/navigation';
 
-import { MetroDetailView } from '@/components/real-estate/real-estate-explore';
+import { MarketDetail } from '@/components/real-estate/market-detail';
 import { getMetroBySlug } from '@/lib/real-estate-market/seed';
 
 type Props = {
@@ -18,7 +18,7 @@ export default async function RealEstateMetroPage({ params }: Props) {
       <MarketHeader />
       <main className="finance-main">
         <section className="finance-report-panel finance-scroll mx-auto max-w-6xl p-4">
-          <MetroDetailView metro={metro} />
+          <MarketDetail metro={metro} />
         </section>
       </main>
     </div>
