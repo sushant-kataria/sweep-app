@@ -37,25 +37,6 @@
   background: color-mix(in srgb, #ffb950 22%, var(--sw-bg));
   color: var(--sw-ink);
 }
-.sw-root :is(.sw-ask, .ask-thread) .grok-composer {
-  background: var(--sw-panel);
-  border: 1px solid var(--sw-border);
-  border-radius: 26px;
-  box-shadow: 0 6px 24px #00000008;
-  padding: 15px;
-}
-.sw-root :is(.sw-ask, .ask-thread) textarea.grok-composer-input {
-  font-size: 16px;
-  line-height: 1.5;
-}
-.ask-footer {
-  position: sticky;
-  bottom: 0;
-  background: var(--sw-bg);
-  padding: 8px 0;
-  z-index: 5;
-  box-shadow: 0 -12px 16px var(--sw-bg);
-}
 .ask-thread .grok-turn {
   padding: 10px 0;
   margin-bottom: 8px;
@@ -196,13 +177,163 @@
   .ask-answer {
     font-size: 15px;
   }
-  .ask-footer {
-    padding-bottom: 4px;
-  }
+
   .ask-table :is(th, td) {
     padding: 11px 12px;
   }
-  .sw-root .ask-thread .grok-composer {
-    padding: 9px 12px;
+}
+
+.sw-root .ask-footer {
+  --dock: env(safe-area-inset-bottom, 0px);
+  position: fixed;
+  inset-inline: 0;
+  bottom: max(var(--dock), var(--keyboard, 0px));
+  margin-inline: auto;
+  width: min(728px, calc(100% - 28px));
+  z-index: 20;
+  padding: 12px 0 10px;
+  color: var(--sw-ink);
+}
+.ask-footer::before {
+  content: "";
+  position: absolute;
+  inset: -16px 0 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(transparent 35%, var(--sw-bg) 96%);
+}
+.sw-root .ask-footer .grok-composer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  background: var(--sw-panel);
+  border-radius: 32px;
+  padding: 12px;
+  border: 1px solid color-mix(in srgb, var(--sw-ink) 14%, transparent);
+  box-shadow:
+    inset 0 1px 1px #ffffff55,
+    0 12px 38px #10261914,
+    0 2px 6px #10261909;
+}
+@supports (
+  (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
+) {
+  .sw-root .ask-footer .grok-composer {
+    background:
+      linear-gradient(118deg, #ffffff18, transparent 55%, #66e3ad12),
+      color-mix(in srgb, var(--sw-bg) 73%, transparent);
+    -webkit-backdrop-filter: blur(26px) saturate(155%);
+    backdrop-filter: blur(26px) saturate(155%);
+  }
+}
+.sw-root .ask-footer .grok-composer:focus-within {
+  border-color: color-mix(in srgb, var(--sw-up) 50%, transparent);
+}
+.sw-root .ask-footer textarea.grok-composer-input {
+  width: 100%;
+  padding: 8px 12px;
+  line-height: 24px;
+  min-height: 40px;
+  overflow-y: auto;
+}
+.ask-footer .grok-composer-toolbar,
+.ask-modes {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.ask-modes {
+  margin-right: auto;
+}
+.ask-footer .grok-mode-pill {
+  height: 42px;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+  color: var(--sw-dim);
+  border: 0;
+  background: transparent;
+  border-radius: 30px;
+}
+.ask-footer .grok-mode-pill:hover {
+  background: var(--sw-panel);
+}
+.ask-footer .grok-mode-pill[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--sw-up) 13%, var(--sw-bg));
+  color: var(--sw-up);
+  font-weight: 600;
+}
+.ask-footer :is(.grok-icon-btn, .grok-stop-btn, .grok-send-btn) {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+.ask-footer :is(.grok-icon-btn, .grok-send-btn) svg {
+  width: 19px;
+  height: 19px;
+}
+.ask-footer .grok-send-btn:enabled {
+  background: var(--sw-ink);
+  color: var(--sw-bg);
+}
+.ask-footer button:focus-visible {
+  outline: 2px solid var(--sw-up);
+  outline-offset: 1px;
+}
+.sw-root .ask-footer p {
+  font-size: 11px;
+  color: var(--sw-dim);
+  text-align: center;
+  margin: 8px 0 0;
+  line-height: 1.4;
+}
+@media (min-width: 768px) {
+  .sw-root .ask-footer.ask-split {
+    right: min(42%, 520px);
+    width: min(728px, calc(100% - min(42%, 520px) - 32px));
+  }
+}
+@media (max-width: 767px) {
+  .sw-root .ask-footer {
+    --dock: calc(65px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: 6px;
+    width: calc(100% - 20px);
+  }
+  .sw-root .ask-footer .grok-composer {
+    border-radius: 26px;
+    padding: 8px;
+    gap: 2px;
+  }
+  .sw-root .ask-footer p {
+    margin-top: 5px;
+  }
+}
+@media (max-width: 560px), (min-width: 768px) and (max-width: 960px) {
+  .ask-footer .grok-mode-pill {
+    padding: 0 10px;
+    font-size: 13px;
+    height: 44px;
+    min-width: 44px;
+    justify-content: center;
+  }
+  .ask-footer .grok-mode-pill:not([aria-pressed="true"]) span {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .ask-modes {
+    gap: 0;
+  }
+}
+@media (max-height: 520px) {
+  .sw-root .ask-footer p {
+    display: none;
+  }
+  .sw-root .ask-footer textarea.grok-composer-input {
+    max-height: 72px !important;
   }
 }

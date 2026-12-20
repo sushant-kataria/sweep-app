@@ -384,18 +384,19 @@ function CodeBlock({ lang, code }: { lang: string; code: string }) {
   );
 }
 
-function ModeSelector({ mode, setMode, compact = false }: { mode: Mode; setMode: (m: Mode) => void; compact?: boolean }) {
+function ModeSelector({ mode, setMode }: { mode: Mode; setMode: (m: Mode) => void }) {
   return (
-    <div className={`flex flex-wrap items-center gap-1 ${compact ? 'justify-start' : 'justify-center'}`}>
+    <div className="ask-modes" role="group" aria-label="Response mode">
       {modes.map((m) => (
         <button
           key={m.id}
           type="button"
+          aria-pressed={mode === m.id}
           onClick={() => setMode(m.id)}
           className={`grok-mode-pill ${mode === m.id ? 'grok-mode-pill--active' : ''}`}
         >
           {m.icon}
-          <span className={compact ? 'hidden min-[420px]:inline' : ''}>{m.label}</span>
+          <span>{m.label}</span>
         </button>
       ))}
     </div>
@@ -403,6 +404,11 @@ function ModeSelector({ mode, setMode, compact = false }: { mode: Mode; setMode:
 }
 
 function ChatComposer({
+  mode,
+  setMode,
+  mainRef,
+  dashboard,
+
   input,
   setInput,
   placeholder,
@@ -413,6 +419,10 @@ function ChatComposer({
   onStop,
   inputRef,
 }: {
+  mode: Mode;
+  setMode: (mode: Mode) => void;
+  mainRef: React.RefObject<HTMLElement | null>;
+  dashboard: boolean;
   input: string;
   setInput: (v: string) => void;
   placeholder: string;
@@ -423,6 +433,37 @@ function ChatComposer({
   onStop: () => void;
   inputRef?: React.RefObject<HTMLTextAreaElement | null>;
 }) {
+  const footerRef = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    const footer = footerRef.current;
+    const main = mainRef.current;
+    if (!footer || !main) return;
+    const viewport = window.visualViewport;
+    const sync = () => {
+      const inset = viewport && viewport.scale === 1
+        ? Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop)
+        : 0;
+      const atBottom = main.scrollHeight - main.scrollTop - main.clientHeight < 32;
+      footer.style.setProperty('--keyboard', inset + 'px');
+      const space = footer.offsetHeight + Math.max(0, inset - (window.innerHeight - main.getBoundingClientRect().bottom));
+      main.style.paddingBottom = space + 'px';
+      main.style.scrollPaddingBottom = space + 'px';
+      if (atBottom) main.scrollTop = main.scrollHeight;
+    };
+    const observer = new ResizeObserver(sync);
+    observer.observe(footer);
+    viewport?.addEventListener('resize', sync);
+    viewport?.addEventListener('scroll', sync);
+    sync();
+    return () => {
+      observer.disconnect();
+      viewport?.removeEventListener('resize', sync);
+      viewport?.removeEventListener('scroll', sync);
+      main.style.paddingBottom = '';
+      main.style.scrollPaddingBottom = '';
+    };
+  }, [mainRef]);
+
   useEffect(()=>{
     const el=inputRef?.current;
     if(!el)return;
@@ -435,7 +476,7 @@ function ChatComposer({
     return ()=>window.removeEventListener('resize',resize);
   },[input,inputRef]);
   return (
-    <form onSubmit={onSubmit} className="w-full min-w-0">
+    <form ref={footerRef} onSubmit={onSubmit} className={`ask-footer ${dashboard ? "ask-split" : ""}`}>
       <div className="grok-composer">
         <textarea
           rows={1}
@@ -456,6 +497,7 @@ function ChatComposer({
           autoComplete="off"
         />
         <div className="grok-composer-toolbar">
+          <ModeSelector mode={mode} setMode={setMode} />
           <button
             type="button"
             onClick={toggleVoice}
@@ -486,6 +528,7 @@ function ChatComposer({
           )}
         </div>
       </div>
+      <p>Sweep can make mistakes. Verify important information.</p>
     </form>
   );
 }
@@ -686,6 +729,24 @@ function Chat({
   useEffect(()=>{mainRef.current?.scrollTo(0,0);if(!chatting)setShowDashboard(false)},[workspace,chatting]);
   const openThread=(id:string)=>{window.location.hash='ask';onSelectConv(id)};
 
+  const composer = (
+    <ChatComposer
+      mode={mode}
+      setMode={setMode}
+      mainRef={mainRef}
+      dashboard={inThread && showDashboard}
+      input={input}
+      setInput={setInput}
+      placeholder={!inThread && mode === 'chat' ? 'Ask about a company, market or investment…' : placeholder}
+      isStreaming={isLoading}
+      isListening={isListening}
+      toggleVoice={toggleVoice}
+      onSubmit={handleSubmit}
+      onStop={handleStop}
+      inputRef={chatInputRef}
+    />
+  );
+
   const openHeaderMenu = () => {
     setShowMobileMenu(true);
   };
@@ -769,17 +830,7 @@ function Chat({
             <div className="sw-home sw-ask">
               <div className="ask-brand"><AudioLines size={22}/>Sweep AI</div><h1>What would you like to <em>explore?</em></h1>
               <ProGate feature="Sweep AI">
-                <ChatComposer
-                  input={input}
-                  setInput={setInput}
-                  placeholder="Ask about a company, market or investment…"
-                  isStreaming={isLoading}
-                  isListening={isListening}
-                  toggleVoice={toggleVoice}
-                  onSubmit={handleSubmit}
-                  onStop={handleStop}
-                  inputRef={chatInputRef}
-                />
+                {composer}
                 <div className="sw-prompts">{[
                   {label:'Read a report',Icon:BookOpen,q:'How do I read a balance sheet?'},
                   {label:'Compare metrics',Icon:BarChart2,q:'Compare gross and operating margins.'},
@@ -930,23 +981,7 @@ function Chat({
               )}
 
 
-              <div className="ask-footer mt-6 space-y-2">
-                <ModeSelector mode={mode} setMode={setMode} compact />
-                <ChatComposer
-                  input={input}
-                  setInput={setInput}
-                  placeholder={placeholder}
-                  isStreaming={isLoading}
-                  isListening={isListening}
-                  toggleVoice={toggleVoice}
-                  onSubmit={handleSubmit}
-                  onStop={handleStop}
-                  inputRef={chatInputRef}
-                />
-                <p className="pb-1 text-center text-[11px] text-[var(--v-fg-5)]">
-                  Sweep can make mistakes. Verify important information.
-                </p>
-              </div>
+              {composer}
             </div>
           )}
         </div>
