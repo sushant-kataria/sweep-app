@@ -1,5 +1,7 @@
 'use client';
 
+import { flowDesign, SweepField } from '@/components/sweep-field';
+import { ArrowUpRight, AudioLines } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback,useEffect, useState } from 'react';
@@ -117,7 +119,14 @@ export function HomeLanding({view='',conversations=[],onSelect}:{view?:string;co
     </div>
     {message&&<p role="status">{message}</p>}
     {!watch&&<>
-    <a href="/#ask" className="sw-banner"><Ribbon/><strong>Ask Sweep AI</strong><span>Start a conversation</span></a>
+    {flowDesign ? (
+      <a href="/#ask" className="sw-banner flow-hero">
+        <SweepField activity={ranked.length === 3 ? Math.abs(Number(moves[leader[0]]) - Number(moves[ranked[2][0]])) : 0} />
+        <div><AudioLines size={18}/> Sweep AI</div>
+        <strong>The world’s markets.<br/>One conversation.</strong>
+        <span>Ask Sweep <ArrowUpRight size={17}/></span>
+      </a>
+    ) : <a href="/#ask" className="sw-banner"><Ribbon/><strong>Ask Sweep AI</strong><span>Start a conversation</span></a>}
     <div className="sw-heading"><h2>US markets</h2><small>1 month · USD</small></div>
     <div className="sw-funds">{funds.map(([symbol,name])=><Quote key={symbol} symbol={symbol} name={name} onMove={onMove} fund/>)}</div>
     {ranked.length===3&&<p className="sw-brief">{ranked.filter(([s])=>Number(moves[s])>0).length} of 3 funds gained over the past month.{moves[leader[0]]!==moves[ranked[2][0]]&&' '+leader[0]+' led at '+(Number(moves[leader[0]])>0?'+':'')+Number(moves[leader[0]]).toFixed(2)+'%.'}</p>}

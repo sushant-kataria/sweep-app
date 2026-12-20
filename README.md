@@ -34,3 +34,11 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+### Sweep visual rollback
+
+The home dashboard, Ask Sweep, chart panel and voice dialog use the new design by default.
+Set `NEXT_PUBLIC_SWEEP_UI=classic` in the target environment and rebuild or redeploy
+to restore the previous UI. Remove the variable and rebuild to re-enable the design.
+For local development restart Next.js after changing .env.local. Neither switch
+changes saved conversations, watchlists, voice permissions or model settings.

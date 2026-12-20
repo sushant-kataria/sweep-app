@@ -4,6 +4,8 @@ import Markdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { memo, isValidElement } from 'react';
 import './ask.css';
+import './flow.css';
+import { flowDesign, SweepField } from '@/components/sweep-field';
 import { VoiceSession } from '@/components/voice-session';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -762,7 +764,7 @@ function Chat({
   };
 
   return (
-    <div className="sw-root bg-[var(--v-bg)] text-[var(--v-fg)] flex flex-col" style={{ position: 'fixed', inset: 0, overflow: 'hidden' }}>
+    <div data-flow={flowDesign || undefined} className="sw-root bg-[var(--v-bg)] text-[var(--v-fg)] flex flex-col" style={{ position: 'fixed', inset: 0, overflow: 'hidden' }}>
 
       <SweepMobileMenu
         open={showMobileMenu}
@@ -838,7 +840,13 @@ function Chat({
             <HomeLanding key={workspace} view={workspace} conversations={convs} onSelect={openThread}/>
           ) : !inThread ? (
             <div className="sw-home sw-ask">
-              <div className="ask-brand"><AudioLines size={22}/>Sweep AI</div><h1>What would you like to <em>explore?</em></h1>
+              {flowDesign ? (
+                <div className="flow-welcome">
+                  <SweepField />
+                  <div className="ask-brand"><AudioLines size={22}/>Ask Sweep</div>
+                  <h1>What would you like to explore?</h1>
+                </div>
+              ) : <><div className="ask-brand"><AudioLines size={22}/>Sweep AI</div><h1>What would you like to <em>explore?</em></h1></>}
               <ProGate feature="Sweep AI">
                 {composer}
                 <div className="sw-prompts">{[
@@ -1019,7 +1027,7 @@ function Chat({
             className="absolute inset-0 bg-black/45"
             onClick={() => setShowDashboard(false)}
           />
-          <div className="safe-bottom relative flex max-h-[88dvh] flex-col rounded-t-2xl border-t border-[var(--v-border)] bg-[var(--v-bg)] shadow-[0_-24px_60px_rgba(0,0,0,0.22)]">
+          <div className="flow-dashboard safe-bottom relative flex max-h-[88dvh] flex-col rounded-t-2xl border-t border-[var(--v-border)] bg-[var(--v-bg)] shadow-[0_-24px_60px_rgba(0,0,0,0.22)]">
             <div className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-[var(--v-border-2)]" />
             <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--v-border)] px-4 py-3">
               <div className="flex min-w-0 items-center gap-2">
@@ -1038,7 +1046,7 @@ function Chat({
       )}
 
       {/* DESKTOP DASHBOARD SIDEBAR */}
-      <aside className={`fixed top-0 right-0 z-20 hidden h-full w-[min(42%,520px)] transform flex-col border-l border-[var(--v-border)] bg-[var(--v-bg)] transition-transform duration-300 ease-in-out md:flex ${inThread && showDashboard ? 'translate-x-0' : 'translate-x-full'}`}>
+      <aside className={`flow-dashboard fixed top-0 right-0 z-20 hidden h-full w-[min(42%,520px)] transform flex-col border-l border-[var(--v-border)] bg-[var(--v-bg)] transition-transform duration-300 ease-in-out md:flex ${inThread && showDashboard ? 'translate-x-0' : 'translate-x-full'}`}>
         <div className="safe-top flex min-w-0 shrink-0 items-center justify-between gap-3 border-b border-[var(--v-border)] px-5 py-4">
           <div className="flex min-w-0 items-center gap-2">
             <BarChart2 className="h-4 w-4 shrink-0 text-[var(--v-fg-4)]" />
