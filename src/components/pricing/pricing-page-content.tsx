@@ -86,19 +86,9 @@ function PricingPageInner() {
   return (
     <div className="pricing-page">
       <div className="pricing-hero">
-        <p className="home-section-kicker font-mono">pricing</p>
-        <h1 className="font-pixel text-2xl text-[var(--v-fg)] sm:text-3xl">Choose your plan</h1>
-        <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[var(--v-fg-3)]">
-          Explore markets for free. Pro adds AI, filing analysis, full screens and exports. Billed monthly via{' '}
-          <a
-            href="https://stripe.com/pricing"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="underline-offset-2 hover:underline"
-          >
-            Stripe
-          </a>
-          .
+        <h1>Choose your plan</h1>
+        <p className="mt-2 text-[var(--sw-dim)]">
+          Explore markets for free or upgrade for AI research and exports.
         </p>
         {showSuccess && (
           <p className="mt-3 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-700 dark:text-emerald-400">
@@ -113,44 +103,38 @@ function PricingPageInner() {
         {actionError && <p className="mt-3 text-sm text-red-500">{actionError}</p>}
       </div>
 
-      <div className="pricing-cards pricing-cards--two">
+      <div className="pricing-cards">
         <article className="pricing-card">
-          <h2 className="pricing-card-name font-pixel">Free</h2>
+          <h2>Free</h2>
           <p className="pricing-card-price">
-            <span className="font-pixel text-3xl">$0</span>
-            <span className="text-sm text-[var(--v-fg-4)]"> / forever</span>
+            <strong>$0</strong> forever
           </p>
-          <p className="pricing-card-desc">
-            Explore markets, screen catalogs, and preloaded finance demos — no account required.
-          </p>
+          <p className="pricing-card-desc">Explore without an account.</p>
           <ul className="pricing-card-features">
-            <li>Stock terminal & live charts</li>
-            <li>Real estate metro & ZIP browser</li>
-            <li>Preloaded SEC balance sheet demos (Top 25)</li>
-            <li>5-row screen previews (stock & real estate)</li>
+            <li>Stock terminal and live charts</li>
+            <li>Real estate by metro and ZIP code</li>
+            <li>SEC balance sheet demos for 25 filers</li>
+            <li>Five-row previews of investor screens</li>
           </ul>
-          <Link href="/stock" className="finance-secondary-btn mt-4 w-full text-center text-sm">
+          <Link href="/stock" className="pricing-action">
             Start free
           </Link>
         </article>
 
         <article className="pricing-card pricing-card--highlight">
-          <span className="pricing-card-badge font-mono">{pro ? 'Active' : 'Stripe Checkout'}</span>
-          <h2 className="pricing-card-name font-pixel">Pro</h2>
+          <h2>Pro {pro && <span className="pricing-card-badge">Active</span>}</h2>
           <p className="pricing-card-price">
-            <span className="font-pixel text-3xl">$19</span>
-            <span className="text-sm text-[var(--v-fg-4)]"> / month</span>
+            <strong>$19</strong> per month
           </p>
-          <p className="pricing-card-desc">
-            Full workspace — AI Q&A, custom reports, real estate screens, deal analyzer, and CSV/PDF export.
-          </p>
+          <p className="pricing-card-desc">Everything in Free, plus</p>
           <ul className="pricing-card-features">
-            <li>Everything in Free</li>
-            <li>AI chat on finance, stock & real estate</li>
-            <li>PDF upload, 10-K URLs & full investor screens</li>
+            <li>AI chat for stocks and real estate</li>
+            <li>PDF uploads and 10-K analysis</li>
+            <li>Full screens and interactive deal analysis</li>
+            <li>Custom reports and CSV or PDF exports</li>
           </ul>
           {loading ? (
-            <button type="button" disabled className="finance-primary-btn mt-4 w-full text-center text-sm">
+            <button type="button" disabled aria-label="Loading subscription" className="pricing-action">
               <Loader2 className="mx-auto h-4 w-4 animate-spin" />
             </button>
           ) : pro ? (
@@ -162,7 +146,7 @@ function PricingPageInner() {
                 type="button"
                 onClick={() => void handleManageBilling()}
                 disabled={portalLoading}
-                className="finance-primary-btn mt-4 w-full text-center text-sm"
+                className="pricing-action"
               >
                 {portalLoading ? 'Opening portal…' : 'Manage billing'}
               </button>
@@ -172,14 +156,14 @@ function PricingPageInner() {
               type="button"
               onClick={() => void handleUpgrade()}
               disabled={checkoutLoading}
-              className="finance-primary-btn mt-4 w-full text-center text-sm"
+              className="pricing-action"
             >
               {checkoutLoading ? 'Redirecting…' : 'Upgrade to Pro'}
             </button>
           ) : (
             <Link
               href={`/login?returnPathname=${encodeURIComponent('/pricing')}`}
-              className="finance-primary-btn mt-4 w-full text-center text-sm"
+              className="pricing-action"
             >
               Sign in to upgrade
             </Link>
@@ -188,7 +172,7 @@ function PricingPageInner() {
       </div>
 
       <section className="pricing-compare">
-        <h2 className="font-pixel text-lg text-[var(--v-fg)]">Feature comparison</h2>
+        <h2>Feature comparison</h2>
         <div className="pricing-table-wrap">
           <table className="pricing-table">
             <thead>
@@ -216,10 +200,9 @@ function PricingPageInner() {
       </section>
 
       <section className="pricing-stripe-note">
-        <h2 className="font-pixel text-lg text-[var(--v-fg)]">Billing via Stripe</h2>
+        <h2>Billing via Stripe</h2>
         <p className="text-sm leading-relaxed text-[var(--v-fg-3)]">
-          Pro subscriptions are handled by Stripe Checkout — no monthly platform fee from Stripe, only per-charge
-          processing (typically 2.9% + 30¢ in the US). Customers can manage billing through the Stripe customer portal.
+          Stripe handles monthly payments. Once you subscribe, select Manage billing to open the Stripe customer portal.
         </p>
       </section>
     </div>
